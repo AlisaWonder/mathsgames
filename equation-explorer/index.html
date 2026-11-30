@@ -1,1 +1,394 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Equation Explorer</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400..700&family=Nunito:wght@500;700;800&display=swap">
+<style>
+/* VOICE: sunny travel adventure for 12-year-olds, warm and encouraging
+   IDEA: a passport + boarding desk: every solved equation earns a stamp and a flight
+   PICTURE: a sea-and-islands route map with a plane hopping city to city
+   COLOUR and TYPE: ocean teal, sunshine yellow, coral stamps; Fredoka + Nunito
+   LAYOUT: map on top, the worksheet-style "organizing work" desk below */
+:root{color-scheme:light dark;
+  --bg:light-dark(#fff8ec,#14202b);--ink:light-dark(#1d3557,#eef4f8);--soft:light-dark(#5a6b80,#a9bccb);
+  --card:light-dark(#ffffff,#1d2d3b);--line:light-dark(#e6dcc8,#2f4456);
+  --sea1:light-dark(#7fd3d6,#1f5f6b);--sea2:light-dark(#3fa7b5,#123f4a);--land:light-dark(#f4e3b5,#3b4a3a);
+  --sun:#ffc93c;--coral:#e8554e;--teal:#147d8a;--ok:#2a9d5c}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 Nunito,Verdana,sans-serif;overflow-x:clip}
+h1,h2,h3,.f{font-family:Fredoka,Verdana,sans-serif;margin:0;line-height:1.1}
+button{font:inherit;cursor:pointer;color:inherit}
+button:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
+.top{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:12px max(4vw,14px);background:var(--teal);color:#fff}
+.top h1{font-size:26px;font-weight:700;margin-right:auto}
+.chip{background:rgba(255,255,255,.18);border-radius:99px;padding:6px 14px;font-weight:800;font-size:15px;white-space:nowrap}
+.btn{border:0;border-radius:14px;padding:12px 20px;min-height:46px;font-weight:800;background:var(--sun);color:#1d3557;box-shadow:0 4px 0 #d99a00}
+.btn:active{transform:translateY(2px);box-shadow:0 2px 0 #d99a00}
+.btn.ghost{background:var(--card);color:var(--ink);box-shadow:0 4px 0 var(--line);border:2px solid var(--line)}
+.wrap{max-width:1120px;margin:0 auto;padding:20px max(4vw,14px) 40px}
+/* menu */
+.hero{border-radius:24px;padding:28px;background:linear-gradient(160deg,var(--sea1),var(--sea2));color:#fff;position:relative;overflow:hidden;min-height:220px}
+.hero h2{font-size:clamp(32px,5vw,48px);font-weight:700;max-width:16ch;text-wrap:balance}
+.hero p{max-width:46ch;font-weight:700;margin:12px 0 0}
+.hero .bigplane{position:absolute;right:4%;top:18%;width:clamp(120px,22vw,220px);animation:bob 3s ease-in-out infinite}
+.hero .isl{position:absolute;bottom:-30px;border-radius:50%;background:var(--land)}
+@keyframes bob{50%{transform:translateY(-10px) rotate(-3deg)}}
+.trips{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:18px;margin-top:22px}
+.trip{background:var(--card);border:2px solid var(--line);border-radius:20px;padding:20px;text-align:left;display:flex;flex-direction:column;gap:8px;box-shadow:0 6px 0 var(--line)}
+.trip:hover{transform:translateY(-2px)}
+.trip .em{font-size:34px}
+.trip h3{font-size:24px}
+.trip .sub{color:var(--soft);font-weight:700}
+.trip .eg{font-family:Fredoka,Verdana,sans-serif;font-size:19px;color:var(--teal)}
+.stars{color:#e0a100;font-weight:800;letter-spacing:1px}
+.how{margin-top:22px;background:var(--card);border:2px dashed var(--line);border-radius:20px;padding:18px 22px;color:var(--soft)}
+.how b{color:var(--ink)}
+/* play */
+.map{position:relative;height:clamp(190px,28vw,260px);border-radius:22px;overflow:hidden;background:radial-gradient(circle at 30% 20%,var(--sea1),var(--sea2))}
+.map svg.bg{position:absolute;inset:0;width:100%;height:100%}
+.node{position:absolute;transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center;gap:2px;font-weight:800;font-size:13px;color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.45);pointer-events:none}
+.node .dot{width:46px;height:46px;border-radius:50%;background:#fff;display:grid;place-items:center;font-size:24px;border:3px solid #fff;box-shadow:0 3px 0 rgba(0,0,0,.2)}
+.node.done .dot{border-color:var(--ok)}
+.node.cur .dot{border-color:var(--sun);animation:pulse 1.4s infinite}
+.node .st{font-size:11px;color:var(--sun);height:14px}
+@keyframes pulse{50%{box-shadow:0 0 0 8px rgba(255,201,60,.45)}}
+.plane{position:absolute;width:54px;height:54px;transform:translate(-50%,-50%);transition:left 1.3s ease-in-out,top 1.3s ease-in-out;z-index:3;filter:drop-shadow(0 4px 3px rgba(0,0,0,.3))}
+.plane svg{width:100%;height:100%;transition:transform .4s}
+.desk{margin-top:18px;background:var(--card);border:2px solid var(--line);border-radius:22px;padding:clamp(16px,3vw,28px)}
+.city{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.city h2{font-size:clamp(24px,3.4vw,32px);font-weight:700}
+.badge{border-radius:99px;padding:4px 12px;font-weight:800;font-size:14px;background:var(--sun);color:#1d3557}
+.badge.customs{background:var(--coral);color:#fff}
+.story{color:var(--soft);font-weight:700;margin:8px 0 14px}
+.org{display:grid;grid-template-columns:minmax(0,170px) minmax(0,1fr) 34px minmax(0,1fr);border-top:2px solid var(--line);font-family:Fredoka,Verdana,sans-serif}
+.org>div{display:contents}
+.org span{padding:9px 6px;border-bottom:2px solid var(--line);font-size:clamp(20px,3vw,28px);display:flex;align-items:center}
+.org .tag{font-family:Nunito,Verdana,sans-serif;font-size:13px;font-weight:800;text-transform:uppercase}
+.org .tag i{font-style:normal;background:var(--teal);color:#fff;border-radius:99px;padding:5px 12px}
+.org .L{justify-content:flex-end}.org .M{justify-content:center}
+.org .op span:not(.tag){color:var(--coral);font-size:clamp(18px,2.6vw,24px)}
+.org .ck .tag i{background:var(--coral)}
+.org .new span{animation:pop .45s ease-out}
+@keyframes pop{from{opacity:0;transform:translateY(8px)}}
+.ask{margin-top:18px;font-weight:800}
+.chips{display:flex;flex-wrap:wrap;gap:12px;margin-top:10px}
+.op-btn{border:2px solid var(--line);background:var(--bg);border-radius:16px;min-width:96px;min-height:58px;padding:8px 18px;font-family:Fredoka,Verdana,sans-serif;font-size:26px;font-weight:600;box-shadow:0 4px 0 var(--line)}
+.op-btn:hover{border-color:var(--teal)}
+.op-btn.shake{animation:shake .4s;border-color:var(--coral)}
+@keyframes shake{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+.fb{min-height:28px;margin-top:12px;font-weight:800}
+.fb.bad{color:var(--coral)}.fb.good{color:var(--ok)}
+.check{margin-top:18px;border-radius:18px;padding:18px;background:light-dark(#fff1e9,#2b2630);border:2px dashed var(--coral)}
+.check .line{font-family:Fredoka,Verdana,sans-serif;font-size:clamp(22px,3.4vw,32px);margin:6px 0}
+.slot{display:inline-block;min-width:54px;text-align:center;border-radius:10px;background:var(--sun);color:#1d3557;padding:0 8px;animation:pop .4s}
+.slot.empty{background:transparent;border:3px dashed var(--coral);color:var(--coral)}
+.tagbtn{border:0;border-radius:12px 22px 22px 12px;background:var(--sun);color:#1d3557;padding:10px 22px 10px 16px;font-family:Fredoka,Verdana,sans-serif;font-size:24px;font-weight:600;min-height:52px;box-shadow:0 4px 0 #d99a00;position:relative}
+.tagbtn::before{content:"";display:inline-block;width:10px;height:10px;border-radius:50%;background:var(--card);margin-right:10px;vertical-align:middle}
+.next{margin-top:16px}
+.stamp{position:fixed;left:50%;top:42%;z-index:20;transform:translate(-50%,-50%) rotate(-12deg);border:6px solid var(--coral);color:var(--coral);background:light-dark(rgba(255,248,236,.95),rgba(20,32,43,.95));border-radius:20px;padding:18px 30px;text-align:center;font-family:Fredoka,Verdana,sans-serif;animation:stamp .5s cubic-bezier(.2,1.6,.4,1);pointer-events:none}
+.stamp b{display:block;font-size:40px}
+@keyframes stamp{from{transform:translate(-50%,-50%) rotate(-12deg) scale(2.4);opacity:0}}
+/* passport page */
+.pass{background:linear-gradient(160deg,#1f4e79,#14324f);color:#fff;border-radius:24px;padding:26px}
+.pass h2{font-size:clamp(30px,4.5vw,44px)}
+.pgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:14px;margin:20px 0}
+.pst{border:3px solid var(--sun);border-radius:16px;padding:12px;text-align:center;transform:rotate(var(--r));background:rgba(255,255,255,.06)}
+.pst .e{font-size:32px}.pst .n{font-family:Fredoka,Verdana,sans-serif;font-size:20px}
+.row-btns{display:flex;gap:12px;flex-wrap:wrap}
+[hidden]{display:none!important}
+@media(max-width:600px){.org{grid-template-columns:minmax(0,96px) minmax(0,1fr) 24px minmax(0,1fr)}.org .tag{font-size:11px}.org .tag i{padding:4px 8px}.node span.nm{display:none}.node .dot{width:36px;height:36px;font-size:19px}.hero .bigplane{opacity:.35}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<header class="top">
+  <h1>Equation Explorer</h1>
+  <span class="chip" id="milesChip">0 miles</span>
+  <span class="chip" id="stampChip">0 stamps</span>
+</header>
 
+<section class="wrap" id="menu">
+  <div class="hero">
+    <h2>Solve equations, fly around the world</h2>
+    <p>Every city has a puzzle at the gate. Undo the operations, find x, then check back to earn a passport stamp.</p>
+    <svg class="bigplane" viewBox="0 0 64 64" aria-hidden="true"><path d="M60 30 36 26 22 6h-6l8 20-14-1-5-8H1l3 15-3 15h4l5-8 14-1-8 20h6l14-20 24-4q4-2 0-4z" fill="#fff" stroke="#1d3557" stroke-width="2" stroke-linejoin="round"/><circle cx="44" cy="31" r="2" fill="#147d8a"/><circle cx="50" cy="31" r="2" fill="#147d8a"/></svg>
+    <div class="isl" style="left:-40px;width:260px;height:90px"></div>
+    <div class="isl" style="left:46%;width:180px;height:70px"></div>
+  </div>
+  <div class="trips" id="trips"></div>
+  <div class="how"><b>How to play.</b> Pick the operation that undoes what is happening to x, and it is done to <b>both sides</b>. Then check back: put your answer in the original equation and work out the left side. At <b>customs</b>, a traveler tells you their answer, and you check whether it is true.</div>
+</section>
+
+<section class="wrap" id="play" hidden>
+  <div class="row-btns" style="justify-content:space-between;align-items:center;margin-bottom:12px">
+    <h2 id="tripName" style="font-size:24px"></h2>
+    <button class="btn ghost" id="quit">Back to menu</button>
+  </div>
+  <div class="map" id="map">
+    <svg class="bg" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true" id="mapsvg"></svg>
+    <div class="plane" id="plane"><svg viewBox="0 0 64 64" aria-hidden="true"><path d="M60 30 36 26 22 6h-6l8 20-14-1-5-8H1l3 15-3 15h4l5-8 14-1-8 20h6l14-20 24-4q4-2 0-4z" fill="#fff" stroke="#1d3557" stroke-width="2.5" stroke-linejoin="round"/></svg></div>
+  </div>
+  <div class="desk" id="desk" aria-live="polite"></div>
+</section>
+
+<section class="wrap" id="done" hidden>
+  <div class="pass">
+    <h2 id="doneTitle">Trip complete!</h2>
+    <p id="doneMsg" style="font-weight:700;margin:8px 0 0"></p>
+    <div class="pgrid" id="pgrid"></div>
+    <div class="row-btns"><button class="btn" id="again">Fly this trip again</button><button class="btn ghost" id="toMenu">Choose another trip</button></div>
+  </div>
+</section>
+
+<script>
+{
+const $ = s => document.querySelector(s);
+const R = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
+const pick = a => a[Math.floor(Math.random() * a.length)];
+const nz = (a, b, min = 1) => { let v; do v = R(a, b); while (Math.abs(v) < min); return v; };
+const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const rd = n => Math.round(n * 100) / 100;
+const F = n => { n = rd(n); return n < 0 ? '−' + (-n) : '' + n; };
+const P = n => n < 0 ? '(' + F(n) + ')' : F(n);
+const T = b => b < 0 ? ' − ' + F(-b) : ' + ' + F(b);
+const INV = b => b < 0 ? '+' + F(-b) : '−' + F(b);
+const WS = b => b < 0 ? '−' + F(-b) : '+' + F(b);
+const OPP = 'That makes it worse! Use the opposite operation.';
+
+/* ---------- equation generators ---------- */
+function oneStep() {
+  const k = pick(['add', 'sub', 'mul', 'div']);
+  if (k === 'add') { const b = R(2, 15), x = nz(-10, 15), c = x + b;
+    return { left: 'x + ' + b, rv: c, x, f: v => v + b, tpl: s => `(${s}) + ${b}`, mid: v => `${F(v)} + ${b}`,
+      steps: [{ ok: '−' + b, label: 'Solution', L: 'x', R: F(x), wrong: [{ t: '+' + b, fb: 'That adds even more! Undo adding with subtracting.' }, { t: '÷' + b, fb: `x and ${b} are added, not multiplied. Subtract ${b}.` }] }] }; }
+  if (k === 'sub') { const b = R(2, 15), x = nz(-10, 15), c = x - b;
+    return { left: 'x − ' + b, rv: c, x, f: v => v - b, tpl: s => `(${s}) − ${b}`, mid: v => `${F(v)} − ${b}`,
+      steps: [{ ok: '+' + b, label: 'Solution', L: 'x', R: F(x), wrong: [{ t: '−' + b, fb: 'That takes away even more! Undo subtracting with adding.' }, { t: '×' + b, fb: `${b} is subtracted from x. Add ${b} back.` }] }] }; }
+  if (k === 'mul') { const a = pick([2, 3, 4, 5, 6, 7, 8, 9, -2, -3, -4, -5, -6]), x = nz(-9, 10), c = a * x;
+    return { left: F(a) + 'x', rv: c, x, f: v => a * v, tpl: s => `${F(a)}(${s})`, mid: v => `${F(a)}(${F(v)})`,
+      steps: [{ ok: '÷' + P(a), label: 'Solution', L: 'x', R: F(x), wrong: [{ t: '×' + P(a), fb: `x is already multiplied by ${F(a)}. Undo it with division.` },
+        a < 0 ? { t: '÷' + (-a), fb: 'Watch the sign! Divide by the whole number in front of x, minus included.' } : { t: '−' + a, fb: `${a}x means ${a} times x, so divide, don’t subtract.` }] }] }; }
+  const a = R(2, 8), q = nz(-9, 10), x = a * q;
+  return { left: 'x/' + a, rv: q, x, f: v => v / a, tpl: s => `(${s})/${a}`, mid: v => `${F(v)}/${a}`,
+    steps: [{ ok: '×' + a, label: 'Solution', L: 'x', R: F(x), wrong: [{ t: '÷' + a, fb: `x is divided by ${a}. Undo division with multiplication.` }, { t: '−' + a, fb: `x is divided by ${a}, so multiply by ${a}.` }] }] };
+}
+function twoStep() {
+  if (Math.random() < 0.55) {
+    const a = pick([2, 3, 4, 5, 6, 7, -2, -3, -4, -5]), x = nz(-9, 12), b = nz(-15, 15, 2), c = a * x + b;
+    return { left: F(a) + 'x' + T(b), rv: c, x, f: v => a * v + b, tpl: s => `${F(a)}(${s})${T(b)}`, mid: v => `${F(a * v)}${T(b)}`,
+      steps: [
+        { ok: INV(b), label: 'Simplify', L: F(a) + 'x', R: F(c - b), wrong: [{ t: '÷' + P(a), fb: 'Not yet! First undo the + or −, then the multiplication.' }, { t: WS(b), fb: OPP }] },
+        { ok: '÷' + P(a), label: 'Solution', L: 'x', R: F(x), wrong: [{ t: '×' + P(a), fb: `x is multiplied by ${F(a)}. Undo it with division.` },
+          a < 0 ? { t: '÷' + (-a), fb: 'Watch the sign! Divide by the whole number in front of x, minus included.' } : { t: '−' + a, fb: `${a}x means ${a} times x, so divide.` }] }] };
+  }
+  const a = R(2, 6), q = nz(-6, 9), x = a * q, b = nz(-12, 12, 2), c = q + b;
+  return { left: `(x/${a})` + T(b), rv: c, x, f: v => v / a + b, tpl: s => `(${s})/${a}${T(b)}`, mid: v => `${F(v / a)}${T(b)}`,
+    steps: [
+      { ok: INV(b), label: 'Simplify', L: 'x/' + a, R: F(q), wrong: [{ t: '×' + a, fb: 'Not yet! First undo the + or −, then the division.' }, { t: WS(b), fb: OPP }] },
+      { ok: '×' + a, label: 'Solution', L: 'x', R: F(x), wrong: [{ t: '÷' + a, fb: `x is divided by ${a}. Undo division with multiplication.` }, { t: INV(a), fb: `x is divided by ${a}, so multiply by ${a}.` }] }] };
+}
+function paren() {
+  const k = pick(['div', 'div', 'frac', 'dist']);
+  if (k === 'div') {
+    const a = R(2, 9), x = nz(-8, 10), b = nz(-9, 9, 2), c = a * (x + b);
+    return { left: `${a}(x${T(b)})`, rv: c, x, f: v => a * (v + b), tpl: s => `${a}((${s})${T(b)})`, mid: v => `${a}(${F(v + b)})`,
+      steps: [
+        { ok: '÷' + a, label: 'Simplify', L: 'x' + T(b), R: F(x + b), wrong: [{ t: INV(b), fb: `The ${Math.abs(b)} is stuck inside the parentheses. Deal with the ${a} outside first.` }, { t: '×' + a, fb: `${a} multiplies the parentheses. Undo it with division.` }] },
+        { ok: INV(b), label: 'Solution', L: 'x', R: F(x), wrong: [{ t: WS(b), fb: OPP }, { t: '÷' + Math.abs(b), fb: `x and ${Math.abs(b)} are added or subtracted, not multiplied.` }] }] };
+  }
+  if (k === 'frac') {
+    const a = pick([2, 3, 4]), sym = { 2: '½', 3: '⅓', 4: '¼' }[a], q = nz(-5, 7), b = nz(-9, 9, 2), x = a * q - b;
+    return { left: `${sym}(x${T(b)})`, rv: q, x, f: v => (v + b) / a, tpl: s => `${sym}((${s})${T(b)})`, mid: v => `${sym}(${F(v + b)})`,
+      steps: [
+        { ok: '×' + a, label: 'Simplify', L: 'x' + T(b), R: F(a * q), wrong: [{ t: '÷' + a, fb: `${sym} of something means dividing it by ${a}. Undo that by multiplying by ${a}.` }, { t: INV(b), fb: `The number is stuck inside the parentheses. Deal with the ${sym} outside first.` }] },
+        { ok: INV(b), label: 'Solution', L: 'x', R: F(x), wrong: [{ t: WS(b), fb: OPP }, { t: '÷' + Math.abs(b), fb: 'x and that number are added or subtracted, not multiplied.' }] }] };
+  }
+  const a = pick([10, 10, 4, 2, 6]), x = R(-4, 7) + 0.5, b = nz(-9, 9, 2), c = rd(a * (x + b));
+  return { left: `${a}(x${T(b)})`, rv: c, x, f: v => a * (v + b), tpl: s => `${a}((${s})${T(b)})`, mid: v => `${a}(${F(v + b)})`,
+    steps: [
+      { ok: 'Distribute ' + a, label: 'Distribute', noOp: true, L: a + 'x' + T(a * b), R: F(c), wrong: [{ t: INV(b), fb: `The ${Math.abs(b)} is stuck inside the parentheses. Distribute the ${a} first.` }, { t: '×' + a, fb: `Distribute means multiply the ${a} by each term inside the parentheses.` }] },
+      { ok: INV(a * b), label: 'Simplify', L: a + 'x', R: F(c - a * b), wrong: [{ t: WS(a * b), fb: OPP }, { t: '÷' + a, fb: 'Not yet! First undo the + or −, then the multiplication.' }] },
+      { ok: '÷' + a, label: 'Solution', L: 'x', R: F(x), wrong: [{ t: '×' + a, fb: `x is multiplied by ${a}. Undo it with division.` }, { t: '−' + a, fb: `${a}x means ${a} times x, so divide.` }] }] };
+}
+
+/* ---------- trips ---------- */
+const POS = [[9, 72], [26, 34], [43, 66], [59, 30], [75, 64], [91, 32]];
+const TRIPS = [
+  { id: 'europe', em: '🥐', name: 'Europe Express', sub: 'One-step equations', eg: 'x − 8 = 5   ·   −4p = 28', gen: oneStep,
+    cities: [['Paris', '🗼'], ['Rome', '🏛️'], ['Barcelona', '⛪'], ['Amsterdam', '🌷'], ['Prague', '🏰'], ['London', '💂']] },
+  { id: 'asia', em: '🍜', name: 'Asia Adventure', sub: 'Two-step equations', eg: '3x − 5 = 16   ·   (x/3) + 9 = 15', gen: twoStep,
+    cities: [['Tokyo', '🗻'], ['Seoul', '🏯'], ['Bangkok', '🐘'], ['Bali', '🌴'], ['Singapore', '🦁'], ['Mumbai', '🕌']] },
+  { id: 'americas', em: '🌮', name: 'Americas Road Trip', sub: 'Equations with parentheses', eg: '8(x + 2) = 32   ·   ½(b − 8) = 4', gen: paren,
+    cities: [['New York', '🗽'], ['Mexico City', '🌵'], ['Rio', '🎭'], ['Lima', '🦙'], ['Buenos Aires', '💃'], ['Toronto', '🍁']] }];
+const CUSTOMS = [2, 5];
+const STORIES = ['The ticket machine shows a puzzle. Solve it to print your ticket.', 'Your hotel door has a code lock. Find x to open it.', 'A tour guide asks for the secret number before the tour starts.',
+  'The museum ticket costs x coins. Work it out!', 'Your luggage locker is locked with an equation.', 'The train conductor wants x before you can board.'];
+
+let save = { miles: 0 };
+try { save = JSON.parse(localStorage.getItem('eqExplorer')) || save; } catch (e) {}
+const store = () => { try { localStorage.setItem('eqExplorer', JSON.stringify(save)); } catch (e) {} };
+const starsOf = id => save[id] || [];
+const totalStamps = () => TRIPS.reduce((s, t) => s + starsOf(t.id).filter(Boolean).length, 0);
+function chips() { $('#milesChip').textContent = (save.miles + (st ? st.miles : 0)).toLocaleString('en') + ' miles'; $('#stampChip').textContent = totalStamps() + (st ? st.stamps.length : 0) + ' stamps'; }
+
+function show(id) { ['menu', 'play', 'done'].forEach(s => $('#' + s).hidden = s !== id); window.scrollTo(0, 0); }
+
+function renderMenu() {
+  $('#trips').innerHTML = TRIPS.map((t, i) => { const s = starsOf(t.id), got = s.reduce((a, b) => a + (b || 0), 0);
+    return `<button class="trip" data-i="${i}"><span class="em" aria-hidden="true">${t.em}</span><h3>${t.name}</h3><span class="sub">${t.sub}</span><span class="eg">${t.eg}</span><span class="stars">${'★'.repeat(got)}<span style="opacity:.3">${'★'.repeat(18 - got)}</span> ${got}/18</span></button>`; }).join('');
+  document.querySelectorAll('.trip').forEach(b => b.onclick = () => startTrip(+b.dataset.i));
+  chips();
+}
+
+/* ---------- play ---------- */
+let st = null;
+function startTrip(ti) {
+  const t = TRIPS[ti];
+  st = { ti, t, i: 0, miles: 0, streak: 0, stamps: [] };
+  $('#tripName').textContent = t.name + ' · ' + t.sub;
+  drawMap(); show('play'); movePlane(0, true); startCity();
+}
+function drawMap() {
+  const pts = POS.map(p => p.join(',')).join(' ');
+  $('#mapsvg').innerHTML = `<ellipse cx="16" cy="92" rx="22" ry="16" fill="var(--land)"/><ellipse cx="52" cy="8" rx="18" ry="12" fill="var(--land)"/><ellipse cx="86" cy="96" rx="20" ry="14" fill="var(--land)"/><ellipse cx="68" cy="48" rx="6" ry="5" fill="var(--land)" opacity=".8"/>
+    <polyline points="${pts}" fill="none" stroke="#fff" stroke-width="2.5" stroke-dasharray="2 6" stroke-linecap="round" vector-effect="non-scaling-stroke" opacity=".85"/>`;
+  document.querySelectorAll('.node').forEach(n => n.remove());
+  st.t.cities.forEach(([n, e], i) => {
+    const d = document.createElement('div'); d.className = 'node'; d.id = 'node' + i;
+    d.style.left = POS[i][0] + '%'; d.style.top = POS[i][1] + '%';
+    d.innerHTML = `<span class="st"></span><span class="dot" aria-hidden="true">${e}</span><span class="nm">${n}</span>`;
+    $('#map').appendChild(d);
+  });
+}
+function markNodes() {
+  st.t.cities.forEach((c, i) => { const n = $('#node' + i); n.classList.toggle('done', i < st.i || !!st.stamps[i]); n.classList.toggle('cur', i === st.i && !st.stamps[i]);
+    n.querySelector('.st').textContent = st.stamps[i] ? '★'.repeat(st.stamps[i]) : ''; });
+}
+function movePlane(i, instant) {
+  const pl = $('#plane'), prev = st.planeAt ?? i, [x0, y0] = POS[prev], [x1, y1] = POS[i];
+  if (!instant && i !== prev) { const m = $('#map'), ang = Math.atan2((y1 - y0) * m.clientHeight, (x1 - x0) * m.clientWidth) * 180 / Math.PI; pl.firstChild.style.transform = `rotate(${ang}deg)`; }
+  if (instant) { pl.style.transition = 'none'; pl.firstChild.style.transform = 'rotate(0deg)'; }
+  pl.style.left = x1 + '%'; pl.style.top = (y1 - 16) + '%';
+  if (instant) { pl.offsetWidth; pl.style.transition = ''; }
+  st.planeAt = i;
+}
+
+function startCity() {
+  const customs = CUSTOMS.includes(st.i), p = st.t.gen();
+  let claim = p.x;
+  if (customs && Math.random() < 0.55) claim = pick([-p.x, p.x + 1, p.x - 2, p.x + 3].filter(v => v !== p.x));
+  Object.assign(st, { p, customs, claim, step: 0, mistakes: 0, phase: customs ? 'fill' : 'solve',
+    rows: [{ label: 'Equation', L: p.left, M: '=', R: F(p.rv), k: 'eq' }], story: customs ? '' : pick(STORIES), msg: '', cls: '' });
+  markNodes(); render();
+}
+function cityName() { const [n, e] = st.t.cities[st.i]; return `<span aria-hidden="true">${e}</span> ${n}`; }
+
+function orgHTML(newFrom) {
+  return '<div class="org">' + st.rows.map((r, j) => `<div class="${r.k === 'op' ? 'op' : r.k === 'ck' ? 'ck' : ''} ${j >= newFrom ? 'new' : ''}"><span class="tag"><i>${r.label}</i></span><span class="L">${r.L}</span><span class="M">${r.M}</span><span class="R">${r.R}</span></div>`).join('') + '</div>';
+}
+function render(newFrom = 99) {
+  const p = st.p, d = $('#desk');
+  let h = `<div class="city"><h2>${cityName()}</h2>${st.customs ? '<span class="badge customs">Customs check</span>' : `<span class="badge">City ${st.i + 1} of 6</span>`}</div>`;
+  if (st.customs) h += `<p class="story">A traveler hands you this equation and says: <b style="color:var(--ink)">“My answer is x = ${F(st.claim)}.”</b> Check back before you let them through!</p>`;
+  else h += `<p class="story">${st.story}</p>`;
+  if (!st.customs) h += orgHTML(newFrom);
+  else h += `<div class="org"><div><span class="tag"><i>Equation</i></span><span class="L">${p.left}</span><span class="M">=</span><span class="R">${F(p.rv)}</span></div></div>`;
+
+  if (st.phase === 'solve') {
+    const s = p.steps[st.step];
+    h += `<p class="ask">${st.step === 0 ? 'What do you do first to both sides?' : 'Next step for both sides?'}</p><div class="chips">` +
+      shuffle([s.ok, ...s.wrong.map(w => w.t)]).map(t => `<button class="op-btn" data-t="${t}">${t}</button>`).join('') + '</div>';
+  } else if (st.phase !== 'solve') h += checkHTML();
+  h += `<p class="fb ${st.cls}" id="fb">${st.msg}</p>`;
+  if (st.phase === 'stamped') h += `<button class="btn next" id="nextBtn">${st.i < 5 ? 'Fly to ' + st.t.cities[st.i + 1][0] + ' ✈' : 'See my passport'}</button>`;
+  d.innerHTML = h;
+  d.querySelectorAll('.op-btn').forEach(b => b.onclick = () => chooseOp(b));
+  d.querySelectorAll('[data-v]').forEach(b => b.onclick = () => chooseLeft(b));
+  d.querySelectorAll('[data-dec]').forEach(b => b.onclick = () => decide(b.dataset.dec === 'yes', b));
+  const tb = $('#tagBtn'); if (tb) tb.onclick = () => { st.phase = 'left'; st.msg = ''; render(); };
+  const nb = $('#nextBtn'); if (nb) { nb.onclick = nextCity; nb.focus({ preventScroll: true }); }
+}
+function checkHTML() {
+  const p = st.p, v = st.customs ? st.claim : p.x, R0 = F(p.rv);
+  let h = `<div class="check"><p class="ask" style="margin:0">Check back: put ${st.customs ? 'their' : 'your'} answer into the <u>original</u> equation.</p>`;
+  if (st.phase === 'fill') return h + `<p class="line">${p.tpl('<span class="slot empty">?</span>')} = ${R0}</p><p style="margin:8px 0">Tap the tag to put x into the slot:</p><button class="tagbtn" id="tagBtn">x = ${F(v)}</button></div>`;
+  h += `<p class="line">${p.tpl('<span class="slot">' + F(v) + '</span>')} = ${R0}</p>`;
+  if (st.phase === 'left') {
+    const lv = rd(p.f(v)), c = new Set([lv]); const cands = shuffle([-lv, lv + R(1, 4), lv - R(1, 4), lv + 10, lv - 10, rd(lv * 2)]);
+    for (const x of cands) { if (c.size >= 4) break; if (x !== lv) c.add(rd(x)); }
+    return h + `<p style="margin:8px 0;font-weight:800">Work out the left side. What does it equal?</p><div class="chips">` + shuffle([...c]).map(x => `<button class="op-btn" data-v="${x}">${F(x)}</button>`).join('') + '</div></div>';
+  }
+  const lv = rd(p.f(v)), eq = lv === p.rv;
+  h += `<p class="line">${p.mid(v)} = ${R0}</p><p class="line"><b>${F(lv)} ${eq ? '=' : '≠'} ${R0}</b> ${eq ? '✓' : '✗'}</p>`;
+  if (st.phase === 'decide') h += `<p style="margin:8px 0;font-weight:800">So, is x = ${F(v)} correct?</p><div class="chips"><button class="btn" data-dec="yes">✓ True, let them through</button><button class="btn" style="background:var(--coral);color:#fff;box-shadow:0 4px 0 #a8322d" data-dec="no">✗ False, stop!</button></div>`;
+  return h + '</div>';
+}
+function miss(btn, text) {
+  st.mistakes++; st.streak = 0; st.msg = text; st.cls = 'bad';
+  if (btn) { btn.classList.remove('shake'); btn.offsetWidth; btn.classList.add('shake'); }
+  const fb = $('#fb'); fb.textContent = text; fb.className = 'fb bad';
+}
+function chooseOp(b) {
+  const s = st.p.steps[st.step], t = b.dataset.t;
+  if (t !== s.ok) return miss(b, (s.wrong.find(w => w.t === t) || {}).fb || 'Try again!');
+  const n0 = st.rows.length;
+  if (!s.noOp) st.rows.push({ label: 'Inverse operation', L: s.ok, M: '', R: s.ok, k: 'op' });
+  st.rows.push({ label: s.label, L: s.L, M: '=', R: s.R, k: 'eq' });
+  st.step++; st.msg = pick(['Nice move!', 'Exactly!', 'Both sides, perfect.', 'Great!']); st.cls = 'good';
+  if (st.step === st.p.steps.length) { st.phase = 'fill'; st.msg = 'You found x! Now prove it.'; }
+  render(n0);
+}
+function chooseLeft(b) {
+  const p = st.p, v = st.customs ? st.claim : p.x, lv = rd(p.f(v));
+  if (+b.dataset.v !== lv) return miss(b, `Not quite. Start with ${p.mid(v)}: do the multiplication or division first, then the + or −.`);
+  if (st.customs) { st.phase = 'decide'; st.msg = ''; render(); return; }
+  st.rows.push({ label: 'Check', L: p.tpl(F(v)), M: '=', R: F(p.rv) + ' ✓', k: 'ck' });
+  stampCity();
+}
+function decide(yes, b) {
+  const right = st.claim === st.p.x;
+  if (yes !== right) return miss(b, right ? 'Look again: both sides ARE equal, so the answer is correct.' : 'Look again: the two sides are NOT equal, so the answer is wrong.');
+  stampCity(right ? 'Correct answer, they may pass!' : `Good catch! The real answer is x = ${F(st.p.x)}.`);
+}
+function stampCity(extra) {
+  const stars = st.mistakes === 0 ? 3 : st.mistakes <= 2 ? 2 : 1;
+  st.streak++; const bonus = st.mistakes === 0 ? 50 : 0, streakB = st.streak >= 3 ? 25 : 0;
+  st.stamps[st.i] = stars; st.miles += 100 + bonus + streakB;
+  st.phase = 'stamped'; st.cls = 'good';
+  st.msg = (extra ? extra + ' ' : '') + `+${100 + bonus + streakB} miles` + (bonus ? ' (no mistakes!)' : '') + (streakB ? ` · streak ×${st.streak}` : '');
+  render(st.rows.length - 1); markNodes(); chips();
+  const s = document.createElement('div'); s.className = 'stamp';
+  s.innerHTML = `<b>${st.t.cities[st.i][1]}</b>${st.t.cities[st.i][0].toUpperCase()}<br>APPROVED · ${'★'.repeat(stars)}`;
+  document.body.appendChild(s); setTimeout(() => s.remove(), 1400);
+}
+function nextCity() {
+  if (st.i === 5) return finishTrip();
+  st.i++; movePlane(st.i); $('#desk').innerHTML = `<p class="story" style="margin:0">Flying to ${st.t.cities[st.i][0]}…</p>`;
+  setTimeout(startCity, matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 1300);
+}
+function finishTrip() {
+  const id = st.t.id, prev = starsOf(id);
+  save[id] = st.stamps.map((s, i) => Math.max(s || 0, prev[i] || 0));
+  save.miles += st.miles; store();
+  const got = st.stamps.reduce((a, b) => a + b, 0);
+  $('#doneTitle').textContent = got >= 16 ? 'Amazing trip, explorer!' : got >= 12 ? 'Great trip!' : 'Trip complete!';
+  $('#doneMsg').textContent = `You earned ${got} of 18 stars and flew ${st.miles} miles.` + (got < 18 ? ' Fly again with fewer mistakes to collect every star.' : ' A perfect passport!');
+  $('#pgrid').innerHTML = st.t.cities.map(([n, e], i) => `<div class="pst" style="--r:${R(-6, 6)}deg"><div class="e" aria-hidden="true">${e}</div><div class="n">${n}</div><div class="stars">${'★'.repeat(st.stamps[i])}<span style="opacity:.3">${'★'.repeat(3 - st.stamps[i])}</span></div></div>`).join('');
+  const ti = st.ti; st = null; chips(); show('done');
+  $('#again').onclick = () => startTrip(ti);
+}
+$('#quit').onclick = () => { st = null; renderMenu(); show('menu'); };
+$('#toMenu').onclick = () => { renderMenu(); show('menu'); };
+document.addEventListener('keydown', e => {
+  if ($('#play').hidden || !/^[1-4]$/.test(e.key)) return;
+  const b = document.querySelectorAll('#desk .op-btn')[+e.key - 1]; if (b) b.click();
+});
+renderMenu();
+}
+</script>
+</body>
+</html>
