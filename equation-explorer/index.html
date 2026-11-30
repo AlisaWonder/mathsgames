@@ -100,6 +100,12 @@ button:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
 .pst .e{font-size:32px}.pst .n{font-family:Fredoka,Verdana,sans-serif;font-size:20px}
 .row-btns{display:flex;gap:12px;flex-wrap:wrap}
 [hidden]{display:none!important}
+.mode{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:22px;font-weight:800}
+.mode button{border:2px solid var(--line);background:var(--card);border-radius:99px;padding:10px 18px;min-height:46px;font-weight:800}
+.mode button[aria-pressed=true]{background:var(--teal);color:#fff;border-color:var(--teal)}
+.ans{font:600 clamp(20px,3vw,28px) Fredoka,Verdana,sans-serif;width:5em;padding:2px 10px;border:3px solid var(--sun);border-radius:10px;background:var(--bg);color:var(--ink)}
+.ans:focus{outline:3px solid var(--teal);outline-offset:1px}
+.org.calc{border-top:0}
 @media(max-width:600px){.org{grid-template-columns:minmax(0,96px) minmax(0,1fr) 24px minmax(0,1fr)}.org .tag{font-size:11px}.org .tag i{padding:4px 8px}.node span.nm{display:none}.node .dot{width:36px;height:36px;font-size:19px}.hero .bigplane{opacity:.35}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
@@ -119,8 +125,9 @@ button:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
     <div class="isl" style="left:-40px;width:260px;height:90px"></div>
     <div class="isl" style="left:46%;width:180px;height:70px"></div>
   </div>
+  <div class="mode" id="mode"></div>
   <div class="trips" id="trips"></div>
-  <div class="how"><b>How to play.</b> Pick the operation that undoes what is happening to x, and it is done to <b>both sides</b>. Then check back: put your answer in the original equation and work out the left side. At <b>customs</b>, a traveler tells you their answer, and you check whether it is true.</div>
+  <div class="how"><b>How to play.</b> Pick the operation that undoes what is happening to x, and it is done to <b>both sides</b>. Then check back: put your answer in the original equation and work out the left side. In <b>Pilot</b> mode you type every number yourself and earn double miles. At <b>customs</b>, a traveler tells you their answer, and you check whether it is true.</div>
 </section>
 
 <section class="wrap" id="play" hidden>
@@ -241,6 +248,9 @@ function renderMenu() {
   $('#trips').innerHTML = TRIPS.map((t, i) => { const s = starsOf(t.id), got = s.reduce((a, b) => a + (b || 0), 0);
     return `<button class="trip" data-i="${i}"><span class="em" aria-hidden="true">${t.em}</span><h3>${t.name}</h3><span class="sub">${t.sub}</span><span class="eg">${t.eg}</span><span class="stars">${'★'.repeat(got)}<span style="opacity:.3">${'★'.repeat(18 - got)}</span> ${got}/18</span></button>`; }).join('');
   document.querySelectorAll('.trip').forEach(b => b.onclick = () => startTrip(+b.dataset.i));
+  const m = save.mode || 'easy';
+  $('#mode').innerHTML = `<span>Mode:</span><button data-m="easy" aria-pressed="${m === 'easy'}">Explorer: choose the answers</button><button data-m="pilot" aria-pressed="${m === 'pilot'}">Pilot: calculate it yourself ✎</button>`;
+  document.querySelectorAll('#mode button').forEach(b => b.onclick = () => { save.mode = b.dataset.m; store(); renderMenu(); });
   chips();
 }
 
@@ -248,8 +258,8 @@ function renderMenu() {
 let st = null;
 function startTrip(ti) {
   const t = TRIPS[ti];
-  st = { ti, t, i: 0, miles: 0, streak: 0, stamps: [] };
-  $('#tripName').textContent = t.name + ' · ' + t.sub;
+  st = { ti, t, i: 0, miles: 0, streak: 0, stamps: [], hard: save.mode === 'pilot' };
+  $('#tripName').textContent = t.name + ' · ' + t.sub + (st.hard ? ' · Pilot mode ✎' : '');
   drawMap(); show('play'); movePlane(0, true); startCity();
 }
 function drawMap() {
@@ -281,7 +291,7 @@ function startCity() {
   const customs = CUSTOMS.includes(st.i), p = st.t.gen();
   let claim = p.x;
   if (customs && Math.random() < 0.55) claim = pick([-p.x, p.x + 1, p.x - 2, p.x + 3].filter(v => v !== p.x));
-  Object.assign(st, { p, customs, claim, step: 0, mistakes: 0, phase: customs ? 'fill' : 'solve',
+  Object.assign(st, { p, customs, claim, step: 0, mistakes: 0, tries: 0, phase: customs ? 'fill' : 'solve',
     rows: [{ label: 'Equation', L: p.left, M: '=', R: F(p.rv), k: 'eq' }], story: customs ? '' : pick(STORIES), msg: '', cls: '' });
   markNodes(); render();
 }
@@ -302,7 +312,8 @@ function render(newFrom = 99) {
     const s = p.steps[st.step];
     h += `<p class="ask">${st.step === 0 ? 'What do you do first to both sides?' : 'Next step for both sides?'}</p><div class="chips">` +
       shuffle([s.ok, ...s.wrong.map(w => w.t)]).map(t => `<button class="op-btn" data-t="${t}">${t}</button>`).join('') + '</div>';
-  } else if (st.phase !== 'solve') h += checkHTML();
+  } else if (st.phase === 'calc') h += calcHTML();
+  else h += checkHTML();
   h += `<p class="fb ${st.cls}" id="fb">${st.msg}</p>`;
   if (st.phase === 'stamped') h += `<button class="btn next" id="nextBtn">${st.i < 5 ? 'Fly to ' + st.t.cities[st.i + 1][0] + ' ✈' : 'See my passport'}</button>`;
   d.innerHTML = h;
@@ -310,7 +321,37 @@ function render(newFrom = 99) {
   d.querySelectorAll('[data-v]').forEach(b => b.onclick = () => chooseLeft(b));
   d.querySelectorAll('[data-dec]').forEach(b => b.onclick = () => decide(b.dataset.dec === 'yes', b));
   const tb = $('#tagBtn'); if (tb) tb.onclick = () => { st.phase = 'left'; st.msg = ''; render(); };
+  const ans = $('#ans');
+  if (ans) { ans.focus({ preventScroll: true }); ans.onkeydown = e => { if (e.key === 'Enter') submitAns(); }; $('#okBtn').onclick = submitAns; }
   const nb = $('#nextBtn'); if (nb) { nb.onclick = nextCity; nb.focus({ preventScroll: true }); }
+}
+const INP = '<input class="ans" id="ans" autocomplete="off" spellcheck="false" inputmode="text" aria-label="Your answer">';
+const OKB = '<button class="btn" id="okBtn" style="margin-top:12px">Check ✓</button>';
+function calcHTML() {
+  const s = st.p.steps[st.step]; let L = s.L, Rv = s.R;
+  if (s.noOp) { const a = L.split(' '); a[a.length - 1] = INP; L = a.join(' '); } else Rv = INP;
+  return `<div class="org calc"><div class="new"><span class="tag"><i>${s.label}</i></span><span class="L">${L}</span><span class="M">=</span><span class="R">${Rv}</span></div></div><p class="ask">${s.noOp ? 'Distribute: what is the number outside × the number inside?' : 'Work it out: type the missing number.'}</p>${OKB}`;
+}
+const num = t => { t = t.replace(/[−–]/g, '-').replace(',', '.').replace(/\s/g, ''); if (t.includes('/')) { const [a, b] = t.split('/').map(Number); return rd(a / b); } return t === '' ? NaN : rd(Number(t)); };
+function submitAns() {
+  const v = num($('#ans').value || ''); if (Number.isNaN(v)) { $('#ans').focus(); return; }
+  const p = st.p;
+  if (st.phase === 'calc') {
+    const s = p.steps[st.step], target = num(s.noOp ? s.L.split(' ').pop() : s.R);
+    if (v !== target) {
+      st.tries++; const prevR = st.rows[st.rows.length - 2].R;
+      let hint = s.noOp ? 'Multiply the number outside by the number inside the parentheses.' : `Work out ${prevR} ${s.ok[0]} ${s.ok.slice(1)}.`;
+      if (st.tries >= 3) hint += ` It is ${F(target)}. Type it to go on.`;
+      return miss(null, 'Not quite. ' + hint);
+    }
+    st.rows.push({ label: s.label, L: s.L, M: '=', R: s.R, k: 'eq' }); st.step++; st.tries = 0; st.cls = 'good';
+    if (st.step === p.steps.length) { st.phase = 'fill'; st.msg = 'You found x! Now prove it.'; }
+    else { st.phase = 'solve'; st.msg = pick(['Correct!', 'Great maths!', 'Spot on!']); }
+    return render(st.rows.length - 1);
+  }
+  const x = st.customs ? st.claim : p.x, lv = rd(p.f(x));
+  if (v !== lv) { st.tries++; return miss(null, `Not quite. Start with ${p.mid(x)}: multiply or divide first, then + or −.` + (st.tries >= 3 ? ` The left side is ${F(lv)}.` : '')); }
+  leftOK();
 }
 function checkHTML() {
   const p = st.p, v = st.customs ? st.claim : p.x, R0 = F(p.rv);
@@ -320,6 +361,7 @@ function checkHTML() {
   if (st.phase === 'left') {
     const lv = rd(p.f(v)), c = new Set([lv]); const cands = shuffle([-lv, lv + R(1, 4), lv - R(1, 4), lv + 10, lv - 10, rd(lv * 2)]);
     for (const x of cands) { if (c.size >= 4) break; if (x !== lv) c.add(rd(x)); }
+    if (st.hard) return h + `<p style="margin:8px 0;font-weight:800">Work out the left side yourself:</p><p class="line">${INP} = ${R0}</p>${OKB}</div>`;
     return h + `<p style="margin:8px 0;font-weight:800">Work out the left side. What does it equal?</p><div class="chips">` + shuffle([...c]).map(x => `<button class="op-btn" data-v="${x}">${F(x)}</button>`).join('') + '</div></div>';
   }
   const lv = rd(p.f(v)), eq = lv === p.rv;
@@ -337,6 +379,7 @@ function chooseOp(b) {
   if (t !== s.ok) return miss(b, (s.wrong.find(w => w.t === t) || {}).fb || 'Try again!');
   const n0 = st.rows.length;
   if (!s.noOp) st.rows.push({ label: 'Inverse operation', L: s.ok, M: '', R: s.ok, k: 'op' });
+  if (st.hard) { st.phase = 'calc'; st.tries = 0; st.msg = 'Good choice! Now do the arithmetic.'; st.cls = 'good'; return render(n0); }
   st.rows.push({ label: s.label, L: s.L, M: '=', R: s.R, k: 'eq' });
   st.step++; st.msg = pick(['Nice move!', 'Exactly!', 'Both sides, perfect.', 'Great!']); st.cls = 'good';
   if (st.step === st.p.steps.length) { st.phase = 'fill'; st.msg = 'You found x! Now prove it.'; }
@@ -345,6 +388,10 @@ function chooseOp(b) {
 function chooseLeft(b) {
   const p = st.p, v = st.customs ? st.claim : p.x, lv = rd(p.f(v));
   if (+b.dataset.v !== lv) return miss(b, `Not quite. Start with ${p.mid(v)}: do the multiplication or division first, then the + or −.`);
+  leftOK();
+}
+function leftOK() {
+  const p = st.p, v = st.customs ? st.claim : p.x;
   if (st.customs) { st.phase = 'decide'; st.msg = ''; render(); return; }
   st.rows.push({ label: 'Check', L: p.tpl(F(v)), M: '=', R: F(p.rv) + ' ✓', k: 'ck' });
   stampCity();
@@ -357,9 +404,10 @@ function decide(yes, b) {
 function stampCity(extra) {
   const stars = st.mistakes === 0 ? 3 : st.mistakes <= 2 ? 2 : 1;
   st.streak++; const bonus = st.mistakes === 0 ? 50 : 0, streakB = st.streak >= 3 ? 25 : 0;
-  st.stamps[st.i] = stars; st.miles += 100 + bonus + streakB;
+  const mult = st.hard ? 2 : 1;
+  st.stamps[st.i] = stars; st.miles += (100 + bonus + streakB) * mult;
   st.phase = 'stamped'; st.cls = 'good';
-  st.msg = (extra ? extra + ' ' : '') + `+${100 + bonus + streakB} miles` + (bonus ? ' (no mistakes!)' : '') + (streakB ? ` · streak ×${st.streak}` : '');
+  st.msg = (extra ? extra + ' ' : '') + `+${(100 + bonus + streakB) * mult} miles` + (st.hard ? ' (pilot ×2)' : '') + (bonus ? ' (no mistakes!)' : '') + (streakB ? ` · streak ×${st.streak}` : '');
   render(st.rows.length - 1); markNodes(); chips();
   const s = document.createElement('div'); s.className = 'stamp';
   s.innerHTML = `<b>${st.t.cities[st.i][1]}</b>${st.t.cities[st.i][0].toUpperCase()}<br>APPROVED · ${'★'.repeat(stars)}`;
@@ -384,7 +432,7 @@ function finishTrip() {
 $('#quit').onclick = () => { st = null; renderMenu(); show('menu'); };
 $('#toMenu').onclick = () => { renderMenu(); show('menu'); };
 document.addEventListener('keydown', e => {
-  if ($('#play').hidden || !/^[1-4]$/.test(e.key)) return;
+  if ($('#play').hidden || e.target.tagName === 'INPUT' || !/^[1-4]$/.test(e.key)) return;
   const b = document.querySelectorAll('#desk .op-btn')[+e.key - 1]; if (b) b.click();
 });
 renderMenu();
