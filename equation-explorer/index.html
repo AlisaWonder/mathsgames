@@ -42,6 +42,8 @@ button:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
 .trip:hover{transform:translateY(-2px)}
 .trip .em{font-size:34px}
 .trip h3{font-size:24px}
+.trip .lvl{font-size:13px;font-weight:800;text-transform:uppercase;letter-spacing:.05em;color:var(--teal)}
+.trip.hardtrip{border-color:var(--coral)}.trip.hardtrip .lvl{color:var(--coral)}
 .trip .sub{color:var(--soft);font-weight:700}
 .trip .eg{font-family:Fredoka,Verdana,sans-serif;font-size:19px;color:var(--teal)}
 .stars{color:#e0a100;font-weight:800;letter-spacing:1px}
@@ -54,6 +56,7 @@ button:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
 .node .dot{width:46px;height:46px;border-radius:50%;background:#fff;display:grid;place-items:center;font-size:24px;border:3px solid #fff;box-shadow:0 3px 0 rgba(0,0,0,.2)}
 .node.done .dot{border-color:var(--ok)}
 .node.cur .dot{border-color:var(--sun);animation:pulse 1.4s infinite}
+.node .nm{max-width:110px;text-align:center;line-height:1.15}
 .node .st{font-size:11px;color:var(--sun);height:14px}
 @keyframes pulse{50%{box-shadow:0 0 0 8px rgba(255,201,60,.45)}}
 .plane{position:absolute;width:54px;height:54px;transform:translate(-50%,-50%);transition:left 1.3s ease-in-out,top 1.3s ease-in-out;z-index:3;filter:drop-shadow(0 4px 3px rgba(0,0,0,.3))}
@@ -127,7 +130,7 @@ button:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
   </div>
   <div class="mode" id="mode"></div>
   <div class="trips" id="trips"></div>
-  <div class="how"><b>How to play.</b> Pick the operation that undoes what is happening to x, and it is done to <b>both sides</b>. Then check back: put your answer in the original equation and work out the left side. In <b>Pilot</b> mode you type every number yourself and earn double miles. At <b>customs</b>, a traveler tells you their answer, and you check whether it is true.</div>
+  <div class="how"><b>How to play.</b> Pick the operation that undoes what is happening to x, and it is done to <b>both sides</b>. Then check back: put your answer in the original equation and work out the left side. In <b>Pilot</b> mode you type every number yourself and earn double miles. Levels 4–6 are harder: more steps, x on both sides, and a mixed boss level. At <b>customs</b>, a traveler tells you their answer, and you check whether it is true.</div>
 </section>
 
 <section class="wrap" id="play" hidden>
@@ -222,16 +225,114 @@ function paren() {
       { ok: '÷' + a, label: 'Solution', L: 'x', R: F(x), wrong: [{ t: '×' + a, fb: `x is multiplied by ${a}. Undo it with division.` }, { t: '−' + a, fb: `${a}x means ${a} times x, so divide.` }] }] };
 }
 
+const Tx = b => (b < 0 ? ' − ' : ' + ') + (Math.abs(b) === 1 ? '' : F(Math.abs(b))) + 'x';
+const cT = (a, s) => a === 1 ? `(${s})` : a === -1 ? `−(${s})` : `${F(a)}(${s})`;
+const tT = (b, s) => (b < 0 ? ' − ' : ' + ') + (Math.abs(b) === 1 ? '' : F(Math.abs(b))) + `(${s})`;
+const XM = c => c > 0 ? '−' + cA(c) + 'x' : '+' + cA(-c) + 'x';
+const XW = c => c > 0 ? '+' + cA(c) + 'x' : '−' + cA(-c) + 'x';
+const sg = n => n < 0 ? '−' : '+';
+const cA = a => a === 1 ? '' : a === -1 ? '−' : F(a);
+const divStep = (s, x) => ({ ok: '÷' + P(s), label: 'Solution', L: 'x', R: F(x), wrong: [{ t: '×' + P(s), fb: `x is multiplied by ${F(s)}. Undo it with division.` },
+  s < 0 ? { t: '÷' + (-s), fb: 'Watch the sign! Divide by the whole number in front of x, minus included.' } : { t: '−' + s, fb: `${s}x means ${s} times x, so divide.` }] });
+const STUCK = 'That number is stuck inside the parentheses. Distribute first!';
+
+function multiStep() {
+  const k = pick(['combine', 'distc', 'distc', 'distx', 'fracbig']);
+  if (k === 'combine') {
+    let a, b, sm; do { a = R(2, 7); b = nz(-6, 6); sm = a + b; } while (Math.abs(sm) < 2);
+    const x = nz(-9, 10), c = nz(-15, 15, 2), d = sm * x + c;
+    return { left: F(a) + 'x' + Tx(b) + T(c), rv: d, x, f: v => a * v + b * v + c, tpl: s => cT(a, s) + tT(b, s) + T(c), mid: v => F(a * v) + T(b * v) + T(c),
+      steps: [
+        { ok: 'Combine like terms', noOp: true, label: 'Combine', L: F(sm) + 'x' + T(c), R: F(d), q: { pre: '', post: 'x' + T(c), ans: sm, ask: 'Combine the x-terms: type the new number in front of x.', hint: `Add the x-terms: ${F(a)} ${sg(b)} ${Math.abs(b)} = ?` },
+          wrong: [{ t: INV(c), fb: 'First tidy up: combine the x-terms on the left side.' }, { t: '÷' + a, fb: 'There are two x-terms. Combine them before you divide.' }] },
+        { ok: INV(c), label: 'Simplify', L: F(sm) + 'x', R: F(d - c), wrong: [{ t: WS(c), fb: OPP }, { t: '÷' + P(sm), fb: 'Not yet! First undo the + or −.' }] },
+        divStep(sm, x)] };
+  }
+  if (k === 'distc') {
+    let a, b, c, kk; do { a = pick([2, 3, 4, 5, 6, -2, -3]); b = nz(-8, 8, 2); c = nz(-12, 12, 2); kk = a * b + c; } while (kk === 0);
+    const x = nz(-8, 10), d = a * (x + b) + c;
+    return { left: `${F(a)}(x${T(b)})${T(c)}`, rv: d, x, f: v => a * (v + b) + c, tpl: s => `${F(a)}((${s})${T(b)})${T(c)}`, mid: v => `${F(a)}(${F(v + b)})${T(c)}`,
+      steps: [
+        { ok: 'Distribute ' + F(a), noOp: true, label: 'Distribute', L: F(a) + 'x' + T(a * b) + T(c), R: F(d), q: { pre: `${F(a)}x ${sg(a * b)} `, post: T(c), ans: Math.abs(a * b), ask: 'Distribute: type the missing number.', hint: `Multiply ${F(a)} × ${F(b)}.` },
+          wrong: [{ t: INV(b), fb: STUCK }, { t: '÷' + P(a), fb: 'Two numbers sit outside the parentheses. Distribute first.' }] },
+        { ok: 'Combine like terms', noOp: true, label: 'Combine', L: F(a) + 'x' + T(kk), R: F(d), q: { pre: `${F(a)}x ${sg(kk)} `, post: '', ans: Math.abs(kk), ask: 'Combine the plain numbers: type the missing number.', hint: `Work out ${F(a * b)}${T(c)}.` },
+          wrong: [{ t: '÷' + P(a), fb: 'Combine the plain numbers first.' }, { t: '×' + P(a), fb: 'Combine the plain numbers first.' }] },
+        { ok: INV(kk), label: 'Simplify', L: F(a) + 'x', R: F(d - kk), wrong: [{ t: WS(kk), fb: OPP }, { t: '÷' + P(a), fb: 'Not yet! First undo the + or −.' }] },
+        divStep(a, x)] };
+  }
+  if (k === 'distx') {
+    let a, c, sm; do { a = R(2, 6); c = nz(-5, 5); sm = a + c; } while (Math.abs(sm) < 2);
+    const b = nz(-6, 6, 2), x = nz(-6, 8), d = a * (x + b) + c * x;
+    return { left: `${a}(x${T(b)})${Tx(c)}`, rv: d, x, f: v => a * (v + b) + c * v, tpl: s => `${a}((${s})${T(b)})` + tT(c, s), mid: v => `${a}(${F(v + b)})${T(c * v)}`,
+      steps: [
+        { ok: 'Distribute ' + a, noOp: true, label: 'Distribute', L: a + 'x' + T(a * b) + Tx(c), R: F(d), q: { pre: `${a}x ${sg(a * b)} `, post: Tx(c), ans: Math.abs(a * b), ask: 'Distribute: type the missing number.', hint: `Multiply ${a} × ${F(b)}.` },
+          wrong: [{ t: INV(b), fb: STUCK }, { t: '÷' + a, fb: 'There is another x outside the parentheses. Distribute first.' }] },
+        { ok: 'Combine like terms', noOp: true, label: 'Combine', L: F(sm) + 'x' + T(a * b), R: F(d), q: { pre: '', post: 'x' + T(a * b), ans: sm, ask: 'Combine the x-terms: type the new number in front of x.', hint: `Work out ${a} ${sg(c)} ${Math.abs(c)}.` },
+          wrong: [{ t: '÷' + a, fb: 'Combine the x-terms first.' }, { t: '×' + a, fb: 'Combine the x-terms first.' }] },
+        { ok: INV(a * b), label: 'Simplify', L: F(sm) + 'x', R: F(d - a * b), wrong: [{ t: WS(a * b), fb: OPP }, { t: '÷' + P(sm), fb: 'Not yet! First undo the + or −.' }] },
+        divStep(sm, x)] };
+  }
+  const a = R(2, 5), q = nz(-5, 7), b = nz(-9, 9, 2), c = nz(-9, 9, 2), x = a * q - b, d = q + c;
+  return { left: `(x${T(b)})/${a}${T(c)}`, rv: d, x, f: v => (v + b) / a + c, tpl: s => `((${s})${T(b)})/${a}${T(c)}`, mid: v => `${F(v + b)}/${a}${T(c)}`,
+    steps: [
+      { ok: INV(c), label: 'Simplify', L: `(x${T(b)})/${a}`, R: F(q), wrong: [{ t: '×' + a, fb: 'First undo the + or − that is outside the fraction.' }, { t: WS(c), fb: OPP }] },
+      { ok: '×' + a, label: 'Simplify', L: 'x' + T(b), R: F(a * q), wrong: [{ t: INV(b), fb: `That number is stuck inside the fraction. Undo the ÷${a} first.` }, { t: '÷' + a, fb: `The top is divided by ${a}. Undo division with multiplication.` }] },
+      { ok: INV(b), label: 'Solution', L: 'x', R: F(x), wrong: [{ t: WS(b), fb: OPP }, { t: '÷' + Math.abs(b), fb: 'x and that number are added or subtracted, not multiplied.' }] }] };
+}
+function bothSides() {
+  const k = pick(['simple', 'simple', 'paren', 'paren', 'special']);
+  if (k === 'special') {
+    const kk = R(2, 5), m = R(1, 3), n = nz(-6, 6, 2), km = kk * m, kn = kk * n, inf = Math.random() < 0.5;
+    let dd = kn; if (!inf) do dd = kn + nz(-6, 6); while (dd === 0);
+    const right = cA(km) + 'x' + T(dd);
+    return { special: inf ? 'inf' : 'none', left: `${kk}(${cA(m)}x${T(n)})`, right, rv: dd,
+      steps: [
+        { ok: 'Distribute ' + kk, noOp: true, label: 'Distribute', L: cA(km) + 'x' + T(kn), R: right, q: { pre: `${cA(km)}x ${sg(kn)} `, post: '', ans: Math.abs(kn), ask: 'Distribute: type the missing number.', hint: `Multiply ${kk} × ${F(n)}.` },
+          wrong: [{ t: INV(n), fb: STUCK }, { t: XM(km), fb: 'Distribute first, then move the x-terms.' }] },
+        { ok: XM(km), label: 'Simplify', L: F(kn), R: F(dd), q: { pre: '', post: '', ans: kn, ask: 'The x-terms cancel out! What number is left on the left side?', hint: `${cA(km)}x − ${cA(km)}x = 0, so only the plain number is left.` },
+          wrong: [{ t: INV(kn), fb: 'First get the x-terms together.' }, { t: XW(km), fb: OPP }] }] };
+  }
+  if (k === 'simple') {
+    let a, b, c, d, x; do { c = nz(-5, 6); a = c + R(2, 6); b = nz(-15, 15, 2); x = nz(-9, 10); d = (a - c) * x + b; } while (a === 0 || d === 0);
+    const df = a - c;
+    return { left: cA(a) + 'x' + T(b), right: cA(c) + 'x' + T(d), rv: d, x, f: v => a * v + b, g: v => c * v + d,
+      tpl: s => cT(a, s) + T(b), tplR: s => cT(c, s) + T(d), mid: v => F(a * v) + T(b), midR: v => F(c * v) + T(d),
+      steps: [
+        { ok: XM(c), label: 'Simplify', L: cA(df) + 'x' + T(b), R: F(d), q: { pre: '', post: 'x' + T(b), ans: df, ask: 'Combine the x-terms: type the new number in front of x.', hint: `Work out ${F(a)} ${c > 0 ? '−' : '+'} ${Math.abs(c)}.` },
+          wrong: [{ t: INV(b), fb: 'First get all the x-terms on one side.' }, { t: XW(c), fb: OPP }] },
+        { ok: INV(b), label: 'Simplify', L: cA(df) + 'x', R: F(d - b), wrong: [{ t: WS(b), fb: OPP }, { t: '÷' + df, fb: 'Not yet! First undo the + or −.' }] },
+        divStep(df, x)] };
+  }
+  let kk, m, c, d, x; do { kk = R(2, 6); m = nz(-6, 6, 2); c = nz(-4, kk - 2); x = nz(-8, 9); d = kk * (x + m) - c * x; } while (d === 0 || kk - c < 2);
+  const df = kk - c, km = kk * m;
+  return { left: `${kk}(x${T(m)})`, right: cA(c) + 'x' + T(d), rv: d, x, f: v => kk * (v + m), g: v => c * v + d,
+    tpl: s => `${kk}((${s})${T(m)})`, tplR: s => cT(c, s) + T(d), mid: v => `${kk}(${F(v + m)})`, midR: v => F(c * v) + T(d),
+    steps: [
+      { ok: 'Distribute ' + kk, noOp: true, label: 'Distribute', L: kk + 'x' + T(km), R: cA(c) + 'x' + T(d), q: { pre: `${kk}x ${sg(km)} `, post: '', ans: Math.abs(km), ask: 'Distribute: type the missing number.', hint: `Multiply ${kk} × ${F(m)}.` },
+        wrong: [{ t: INV(m), fb: STUCK }, { t: XM(c), fb: 'Distribute first, then move the x-terms.' }] },
+      { ok: XM(c), label: 'Simplify', L: cA(df) + 'x' + T(km), R: F(d), q: { pre: '', post: 'x' + T(km), ans: df, ask: 'Combine the x-terms: type the new number in front of x.', hint: `Work out ${kk} ${c > 0 ? '−' : '+'} ${Math.abs(c)}.` },
+        wrong: [{ t: INV(km), fb: 'First get all the x-terms on one side.' }, { t: XW(c), fb: OPP }] },
+      { ok: INV(km), label: 'Simplify', L: cA(df) + 'x', R: F(d - km), wrong: [{ t: WS(km), fb: OPP }, { t: '÷' + df, fb: 'Not yet! First undo the + or −.' }] },
+      divStep(df, x)] };
+}
+const worldTour = () => pick([twoStep, paren, multiStep, multiStep, bothSides, bothSides])();
+
 /* ---------- trips ---------- */
-const POS = [[9, 72], [26, 34], [43, 66], [59, 30], [75, 64], [91, 32]];
+const POS = [[7, 74], [19, 34], [32, 68], [45, 30], [58, 68], [71, 32], [83, 70], [94, 32]];
 const TRIPS = [
   { id: 'europe', em: '🥐', name: 'Europe Express', sub: 'One-step equations', eg: 'x − 8 = 5   ·   −4p = 28', gen: oneStep,
-    cities: [['Paris', '🗼'], ['Rome', '🏛️'], ['Barcelona', '⛪'], ['Amsterdam', '🌷'], ['Prague', '🏰'], ['London', '💂']] },
+    cities: [['Paris', '🗼'], ['Rome', '🏛️'], ['Barcelona', '⛪'], ['Amsterdam', '🌷'], ['Prague', '🏰'], ['Vienna', '🎻'], ['Athens', '🏺'], ['London', '💂']] },
   { id: 'asia', em: '🍜', name: 'Asia Adventure', sub: 'Two-step equations', eg: '3x − 5 = 16   ·   (x/3) + 9 = 15', gen: twoStep,
-    cities: [['Tokyo', '🗻'], ['Seoul', '🏯'], ['Bangkok', '🐘'], ['Bali', '🌴'], ['Singapore', '🦁'], ['Mumbai', '🕌']] },
+    cities: [['Tokyo', '🗻'], ['Seoul', '🏯'], ['Beijing', '🐼'], ['Bangkok', '🐘'], ['Hanoi', '🍜'], ['Bali', '🌴'], ['Singapore', '🦁'], ['Mumbai', '🕌']] },
   { id: 'americas', em: '🌮', name: 'Americas Road Trip', sub: 'Equations with parentheses', eg: '8(x + 2) = 32   ·   ½(b − 8) = 4', gen: paren,
-    cities: [['New York', '🗽'], ['Mexico City', '🌵'], ['Rio', '🎭'], ['Lima', '🦙'], ['Buenos Aires', '💃'], ['Toronto', '🍁']] }];
-const CUSTOMS = [2, 5];
+    cities: [['New York', '🗽'], ['Chicago', '🌭'], ['Mexico City', '🌵'], ['Havana', '🚗'], ['Lima', '🦙'], ['Rio', '🎭'], ['Buenos Aires', '💃'], ['Toronto', '🍁']] },
+  { id: 'africa', em: '🦒', name: 'Africa Safari', sub: 'Multi-step: distribute & combine', eg: '4(y − 2) − y = 13   ·   3x + 4x − 5 = 23', gen: multiStep, hard: true,
+    cities: [['Cairo', '🐪'], ['Marrakesh', '🧿'], ['Accra', '🥁'], ['Nairobi', '🦒'], ['Serengeti', '🦓'], ['Zanzibar', '🐠'], ['Victoria Falls', '🌈'], ['Cape Town', '🐧']] },
+  { id: 'oceania', em: '🏝️', name: 'Pacific Island Hop', sub: 'Variables on both sides', eg: '5x + 3 = 2x + 18   ·   3(x − 2) = x + 8', gen: bothSides, hard: true,
+    cities: [['Sydney', '🦘'], ['Melbourne', '☕'], ['Great Barrier Reef', '🐢'], ['Auckland', '🥝'], ['Queenstown', '🏔️'], ['Fiji', '🌺'], ['Tahiti', '🐚'], ['Hawaii', '🌋']] },
+  { id: 'world', em: '🌍', name: 'Round-the-World Challenge', sub: 'Everything mixed: the boss level', eg: 'all equation types, no warning which', gen: worldTour, hard: true,
+    cities: [['Reykjavik', '🧊'], ['Moscow', '🪆'], ['Dubai', '🏙️'], ['Delhi', '🐅'], ['Shanghai', '🏮'], ['Machu Picchu', '⛰️'], ['Antarctica', '🐧'], ['Home', '🏠']] }];
+const CUSTOMS = [2, 5, 7];
 const STORIES = ['The ticket machine shows a puzzle. Solve it to print your ticket.', 'Your hotel door has a code lock. Find x to open it.', 'A tour guide asks for the secret number before the tour starts.',
   'The museum ticket costs x coins. Work it out!', 'Your luggage locker is locked with an equation.', 'The train conductor wants x before you can board.'];
 
@@ -246,7 +347,8 @@ function show(id) { ['menu', 'play', 'done'].forEach(s => $('#' + s).hidden = s 
 
 function renderMenu() {
   $('#trips').innerHTML = TRIPS.map((t, i) => { const s = starsOf(t.id), got = s.reduce((a, b) => a + (b || 0), 0);
-    return `<button class="trip" data-i="${i}"><span class="em" aria-hidden="true">${t.em}</span><h3>${t.name}</h3><span class="sub">${t.sub}</span><span class="eg">${t.eg}</span><span class="stars">${'★'.repeat(got)}<span style="opacity:.3">${'★'.repeat(18 - got)}</span> ${got}/18</span></button>`; }).join('');
+    const max = t.cities.length * 3;
+    return `<button class="trip${t.hard ? ' hardtrip' : ''}" data-i="${i}"><span class="lvl">Level ${i + 1}${t.hard ? ' · harder' : ''}</span><span class="em" aria-hidden="true">${t.em}</span><h3>${t.name}</h3><span class="sub">${t.sub}</span><span class="eg">${t.eg}</span><span class="stars">${'★'.repeat(got)}<span style="opacity:.3">${'★'.repeat(Math.max(0, max - got))}</span> ${got}/${max}</span></button>`; }).join('');
   document.querySelectorAll('.trip').forEach(b => b.onclick = () => startTrip(+b.dataset.i));
   const m = save.mode || 'easy';
   $('#mode').innerHTML = `<span>Mode:</span><button data-m="easy" aria-pressed="${m === 'easy'}">Explorer: choose the answers</button><button data-m="pilot" aria-pressed="${m === 'pilot'}">Pilot: calculate it yourself ✎</button>`;
@@ -288,11 +390,11 @@ function movePlane(i, instant) {
 }
 
 function startCity() {
-  const customs = CUSTOMS.includes(st.i), p = st.t.gen();
+  const customs = CUSTOMS.includes(st.i); let p; do p = st.t.gen(); while (customs && p.special);
   let claim = p.x;
   if (customs && Math.random() < 0.55) claim = pick([-p.x, p.x + 1, p.x - 2, p.x + 3].filter(v => v !== p.x));
   Object.assign(st, { p, customs, claim, step: 0, mistakes: 0, tries: 0, phase: customs ? 'fill' : 'solve',
-    rows: [{ label: 'Equation', L: p.left, M: '=', R: F(p.rv), k: 'eq' }], story: customs ? '' : pick(STORIES), msg: '', cls: '' });
+    rows: [{ label: 'Equation', L: p.left, M: '=', R: p.right || F(p.rv), k: 'eq' }], story: customs ? '' : pick(STORIES), msg: '', cls: '' });
   markNodes(); render();
 }
 function cityName() { const [n, e] = st.t.cities[st.i]; return `<span aria-hidden="true">${e}</span> ${n}`; }
@@ -302,23 +404,25 @@ function orgHTML(newFrom) {
 }
 function render(newFrom = 99) {
   const p = st.p, d = $('#desk');
-  let h = `<div class="city"><h2>${cityName()}</h2>${st.customs ? '<span class="badge customs">Customs check</span>' : `<span class="badge">City ${st.i + 1} of 6</span>`}</div>`;
+  let h = `<div class="city"><h2>${cityName()}</h2>${st.customs ? '<span class="badge customs">Customs check</span>' : `<span class="badge">City ${st.i + 1} of ${st.t.cities.length}</span>`}</div>`;
   if (st.customs) h += `<p class="story">A traveler hands you this equation and says: <b style="color:var(--ink)">“My answer is x = ${F(st.claim)}.”</b> Check back before you let them through!</p>`;
   else h += `<p class="story">${st.story}</p>`;
   if (!st.customs) h += orgHTML(newFrom);
-  else h += `<div class="org"><div><span class="tag"><i>Equation</i></span><span class="L">${p.left}</span><span class="M">=</span><span class="R">${F(p.rv)}</span></div></div>`;
+  else h += `<div class="org"><div><span class="tag"><i>Equation</i></span><span class="L">${p.left}</span><span class="M">=</span><span class="R">${p.right || F(p.rv)}</span></div></div>`;
 
   if (st.phase === 'solve') {
     const s = p.steps[st.step];
     h += `<p class="ask">${st.step === 0 ? 'What do you do first to both sides?' : 'Next step for both sides?'}</p><div class="chips">` +
       shuffle([s.ok, ...s.wrong.map(w => w.t)]).map(t => `<button class="op-btn" data-t="${t}">${t}</button>`).join('') + '</div>';
   } else if (st.phase === 'calc') h += calcHTML();
+  else if (p.special) h += specialHTML();
   else h += checkHTML();
   h += `<p class="fb ${st.cls}" id="fb">${st.msg}</p>`;
-  if (st.phase === 'stamped') h += `<button class="btn next" id="nextBtn">${st.i < 5 ? 'Fly to ' + st.t.cities[st.i + 1][0] + ' ✈' : 'See my passport'}</button>`;
+  if (st.phase === 'stamped') h += `<button class="btn next" id="nextBtn">${st.i < st.t.cities.length - 1 ? 'Fly to ' + st.t.cities[st.i + 1][0] + ' ✈' : 'See my passport'}</button>`;
   d.innerHTML = h;
   d.querySelectorAll('.op-btn').forEach(b => b.onclick = () => chooseOp(b));
   d.querySelectorAll('[data-v]').forEach(b => b.onclick = () => chooseLeft(b));
+  d.querySelectorAll('[data-sp]').forEach(b => b.onclick = () => chooseSpecial(b));
   d.querySelectorAll('[data-dec]').forEach(b => b.onclick = () => decide(b.dataset.dec === 'yes', b));
   const tb = $('#tagBtn'); if (tb) tb.onclick = () => { st.phase = 'left'; st.msg = ''; render(); };
   const ans = $('#ans');
@@ -329,43 +433,61 @@ const INP = '<input class="ans" id="ans" autocomplete="off" spellcheck="false" i
 const OKB = '<button class="btn" id="okBtn" style="margin-top:12px">Check ✓</button>';
 function calcHTML() {
   const s = st.p.steps[st.step]; let L = s.L, Rv = s.R;
-  if (s.noOp) { const a = L.split(' '); a[a.length - 1] = INP; L = a.join(' '); } else Rv = INP;
-  return `<div class="org calc"><div class="new"><span class="tag"><i>${s.label}</i></span><span class="L">${L}</span><span class="M">=</span><span class="R">${Rv}</span></div></div><p class="ask">${s.noOp ? 'Distribute: what is the number outside × the number inside?' : 'Work it out: type the missing number.'}</p>${OKB}`;
+  if (s.q) L = s.q.pre + INP + s.q.post;
+  else if (s.noOp) { const a = L.split(' '); a[a.length - 1] = INP; L = a.join(' '); } else Rv = INP;
+  const ask = s.q ? s.q.ask : s.noOp ? 'Distribute: what is the number outside × the number inside?' : 'Work it out: type the missing number.';
+  return `<div class="org calc"><div class="new"><span class="tag"><i>${s.label}</i></span><span class="L">${L}</span><span class="M">=</span><span class="R">${Rv}</span></div></div><p class="ask">${ask}</p>${OKB}`;
 }
 const num = t => { t = t.replace(/[−–]/g, '-').replace(',', '.').replace(/\s/g, ''); if (t.includes('/')) { const [a, b] = t.split('/').map(Number); return rd(a / b); } return t === '' ? NaN : rd(Number(t)); };
 function submitAns() {
   const v = num($('#ans').value || ''); if (Number.isNaN(v)) { $('#ans').focus(); return; }
   const p = st.p;
   if (st.phase === 'calc') {
-    const s = p.steps[st.step], target = num(s.noOp ? s.L.split(' ').pop() : s.R);
+    const s = p.steps[st.step], target = s.q ? s.q.ans : num(s.noOp ? s.L.split(' ').pop() : s.R);
     if (v !== target) {
-      st.tries++; const prevR = st.rows[st.rows.length - 2].R;
-      let hint = s.noOp ? 'Multiply the number outside by the number inside the parentheses.' : `Work out ${prevR} ${s.ok[0]} ${s.ok.slice(1)}.`;
+      st.tries++; const prevR = (st.rows[st.rows.length - 2] || st.rows[0]).R;
+      let hint = s.q ? s.q.hint : s.noOp ? 'Multiply the number outside by the number inside the parentheses.' : `Work out ${prevR} ${s.ok[0]} ${s.ok.slice(1)}.`;
       if (st.tries >= 3) hint += ` It is ${F(target)}. Type it to go on.`;
       return miss(null, 'Not quite. ' + hint);
     }
     st.rows.push({ label: s.label, L: s.L, M: '=', R: s.R, k: 'eq' }); st.step++; st.tries = 0; st.cls = 'good';
-    if (st.step === p.steps.length) { st.phase = 'fill'; st.msg = 'You found x! Now prove it.'; }
+    if (st.step === p.steps.length) { st.phase = p.special ? 'special' : 'fill'; st.msg = p.special ? 'Wait… where did x go?' : 'You found x! Now prove it.'; }
     else { st.phase = 'solve'; st.msg = pick(['Correct!', 'Great maths!', 'Spot on!']); }
     return render(st.rows.length - 1);
   }
-  const x = st.customs ? st.claim : p.x, lv = rd(p.f(x));
-  if (v !== lv) { st.tries++; return miss(null, `Not quite. Start with ${p.mid(x)}: multiply or divide first, then + or −.` + (st.tries >= 3 ? ` The left side is ${F(lv)}.` : '')); }
-  leftOK();
+  const x = st.customs ? st.claim : p.x, lv = sideVal(x), side = st.phase === 'right' ? 'right' : 'left';
+  if (v !== lv) { st.tries++; return miss(null, `Not quite. Start with ${sideMid(x)}: multiply or divide first, then + or −.` + (st.tries >= 3 ? ` The ${side} side is ${F(lv)}.` : '')); }
+  st.tries = 0; leftOK();
+}
+const sideVal = v => rd(st.phase === 'right' ? st.p.g(v) : st.p.f(v));
+const sideMid = v => st.phase === 'right' ? st.p.midR(v) : st.p.mid(v);
+function specialHTML() {
+  if (st.phase === 'stamped') return '';
+  return `<div class="check"><p class="ask" style="margin:0">The x-terms disappeared and only numbers are left. How many solutions does the equation have?</p><div class="chips">
+    <button class="op-btn" data-sp="one">One solution</button><button class="op-btn" data-sp="none">No solution</button><button class="op-btn" data-sp="inf">Infinitely many</button></div></div>`;
+}
+function chooseSpecial(b) {
+  const sp = st.p.special, t = b.dataset.sp, last = st.rows[st.rows.length - 1];
+  if (t !== sp) return miss(b, t === 'one' ? 'There is no x left to find! Look at the last line: is it true or false?' : sp === 'inf' ? `${last.L} = ${last.R} is always TRUE, so every number works.` : `${last.L} = ${last.R} is FALSE, so no number can work.`);
+  st.rows.push({ label: 'Answer', L: sp === 'inf' ? 'Infinitely many' : 'No solution', M: '', R: '', k: 'ck' });
+  stampCity(sp === 'inf' ? 'Yes! A true statement means every x works.' : 'Yes! A false statement means no x works.');
 }
 function checkHTML() {
-  const p = st.p, v = st.customs ? st.claim : p.x, R0 = F(p.rv);
+  const p = st.p, v = st.customs ? st.claim : p.x, R0 = F(p.rv), both = !!p.g, rightT = s => both ? p.tplR(s) : R0;
   let h = `<div class="check"><p class="ask" style="margin:0">Check back: put ${st.customs ? 'their' : 'your'} answer into the <u>original</u> equation.</p>`;
-  if (st.phase === 'fill') return h + `<p class="line">${p.tpl('<span class="slot empty">?</span>')} = ${R0}</p><p style="margin:8px 0">Tap the tag to put x into the slot:</p><button class="tagbtn" id="tagBtn">x = ${F(v)}</button></div>`;
-  h += `<p class="line">${p.tpl('<span class="slot">' + F(v) + '</span>')} = ${R0}</p>`;
-  if (st.phase === 'left') {
-    const lv = rd(p.f(v)), c = new Set([lv]); const cands = shuffle([-lv, lv + R(1, 4), lv - R(1, 4), lv + 10, lv - 10, rd(lv * 2)]);
+  const E0 = '<span class="slot empty">?</span>', S0 = '<span class="slot">' + F(v) + '</span>';
+  if (st.phase === 'fill') return h + `<p class="line">${p.tpl(E0)} = ${rightT(E0)}</p><p style="margin:8px 0">Tap the tag to put x into the slot:</p><button class="tagbtn" id="tagBtn">x = ${F(v)}</button></div>`;
+  h += `<p class="line">${p.tpl(S0)} = ${rightT(S0)}</p>`;
+  if (both && st.phase === 'right') h += `<p class="line">${F(rd(p.f(v)))} = ${rightT(S0)}</p>`;
+  if (st.phase === 'left' || st.phase === 'right') {
+    const side = both ? (st.phase === 'left' ? 'left side' : 'right side') : 'left side';
+    const lv = sideVal(v), c = new Set([lv]); const cands = shuffle([-lv, lv + R(1, 4), lv - R(1, 4), lv + 10, lv - 10, rd(lv * 2)]);
     for (const x of cands) { if (c.size >= 4) break; if (x !== lv) c.add(rd(x)); }
-    if (st.hard) return h + `<p style="margin:8px 0;font-weight:800">Work out the left side yourself:</p><p class="line">${INP} = ${R0}</p>${OKB}</div>`;
-    return h + `<p style="margin:8px 0;font-weight:800">Work out the left side. What does it equal?</p><div class="chips">` + shuffle([...c]).map(x => `<button class="op-btn" data-v="${x}">${F(x)}</button>`).join('') + '</div></div>';
+    if (st.hard) return h + `<p style="margin:8px 0;font-weight:800">Work out the ${side} yourself:</p><p class="line">${INP}</p>${OKB}</div>`;
+    return h + `<p style="margin:8px 0;font-weight:800">Work out the ${side}. What does it equal?</p><div class="chips">` + shuffle([...c]).map(x => `<button class="op-btn" data-v="${x}">${F(x)}</button>`).join('') + '</div></div>';
   }
-  const lv = rd(p.f(v)), eq = lv === p.rv;
-  h += `<p class="line">${p.mid(v)} = ${R0}</p><p class="line"><b>${F(lv)} ${eq ? '=' : '≠'} ${R0}</b> ${eq ? '✓' : '✗'}</p>`;
+  const lv = rd(p.f(v)), rv2 = both ? rd(p.g(v)) : p.rv, eq = lv === rv2;
+  h += `<p class="line">${p.mid(v)} = ${both ? p.midR(v) : R0}</p><p class="line"><b>${F(lv)} ${eq ? '=' : '≠'} ${F(rv2)}</b> ${eq ? '✓' : '✗'}</p>`;
   if (st.phase === 'decide') h += `<p style="margin:8px 0;font-weight:800">So, is x = ${F(v)} correct?</p><div class="chips"><button class="btn" data-dec="yes">✓ True, let them through</button><button class="btn" style="background:var(--coral);color:#fff;box-shadow:0 4px 0 #a8322d" data-dec="no">✗ False, stop!</button></div>`;
   return h + '</div>';
 }
@@ -382,18 +504,19 @@ function chooseOp(b) {
   if (st.hard) { st.phase = 'calc'; st.tries = 0; st.msg = 'Good choice! Now do the arithmetic.'; st.cls = 'good'; return render(n0); }
   st.rows.push({ label: s.label, L: s.L, M: '=', R: s.R, k: 'eq' });
   st.step++; st.msg = pick(['Nice move!', 'Exactly!', 'Both sides, perfect.', 'Great!']); st.cls = 'good';
-  if (st.step === st.p.steps.length) { st.phase = 'fill'; st.msg = 'You found x! Now prove it.'; }
+  if (st.step === st.p.steps.length) { st.phase = st.p.special ? 'special' : 'fill'; st.msg = st.p.special ? 'Wait… where did x go?' : 'You found x! Now prove it.'; }
   render(n0);
 }
 function chooseLeft(b) {
-  const p = st.p, v = st.customs ? st.claim : p.x, lv = rd(p.f(v));
-  if (+b.dataset.v !== lv) return miss(b, `Not quite. Start with ${p.mid(v)}: do the multiplication or division first, then the + or −.`);
+  const p = st.p, v = st.customs ? st.claim : p.x, lv = sideVal(v);
+  if (+b.dataset.v !== lv) return miss(b, `Not quite. Start with ${sideMid(v)}: do the multiplication or division first, then the + or −.`);
   leftOK();
 }
 function leftOK() {
   const p = st.p, v = st.customs ? st.claim : p.x;
+  if (st.phase === 'left' && p.g) { st.phase = 'right'; st.msg = 'Left side done! Now work out the right side.'; st.cls = 'good'; render(); return; }
   if (st.customs) { st.phase = 'decide'; st.msg = ''; render(); return; }
-  st.rows.push({ label: 'Check', L: p.tpl(F(v)), M: '=', R: F(p.rv) + ' ✓', k: 'ck' });
+  st.rows.push({ label: 'Check', L: p.tpl(F(v)), M: '=', R: (p.g ? p.tplR(F(v)) : F(p.rv)) + ' ✓', k: 'ck' });
   stampCity();
 }
 function decide(yes, b) {
@@ -414,7 +537,7 @@ function stampCity(extra) {
   document.body.appendChild(s); setTimeout(() => s.remove(), 1400);
 }
 function nextCity() {
-  if (st.i === 5) return finishTrip();
+  if (st.i === st.t.cities.length - 1) return finishTrip();
   st.i++; movePlane(st.i); $('#desk').innerHTML = `<p class="story" style="margin:0">Flying to ${st.t.cities[st.i][0]}…</p>`;
   setTimeout(startCity, matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 1300);
 }
@@ -422,9 +545,9 @@ function finishTrip() {
   const id = st.t.id, prev = starsOf(id);
   save[id] = st.stamps.map((s, i) => Math.max(s || 0, prev[i] || 0));
   save.miles += st.miles; store();
-  const got = st.stamps.reduce((a, b) => a + b, 0);
-  $('#doneTitle').textContent = got >= 16 ? 'Amazing trip, explorer!' : got >= 12 ? 'Great trip!' : 'Trip complete!';
-  $('#doneMsg').textContent = `You earned ${got} of 18 stars and flew ${st.miles} miles.` + (got < 18 ? ' Fly again with fewer mistakes to collect every star.' : ' A perfect passport!');
+  const got = st.stamps.reduce((a, b) => a + b, 0), max = st.t.cities.length * 3;
+  $('#doneTitle').textContent = got >= max * .88 ? 'Amazing trip, explorer!' : got >= max * .66 ? 'Great trip!' : 'Trip complete!';
+  $('#doneMsg').textContent = `You earned ${got} of ${max} stars and flew ${st.miles} miles.` + (got < max ? ' Fly again with fewer mistakes to collect every star.' : ' A perfect passport!');
   $('#pgrid').innerHTML = st.t.cities.map(([n, e], i) => `<div class="pst" style="--r:${R(-6, 6)}deg"><div class="e" aria-hidden="true">${e}</div><div class="n">${n}</div><div class="stars">${'★'.repeat(st.stamps[i])}<span style="opacity:.3">${'★'.repeat(3 - st.stamps[i])}</span></div></div>`).join('');
   const ti = st.ti; st = null; chips(); show('done');
   $('#again').onclick = () => startTrip(ti);
