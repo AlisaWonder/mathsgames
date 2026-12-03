@@ -42,6 +42,9 @@ button:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
 .trip:hover{transform:translateY(-2px)}
 .trip .em{font-size:34px}
 .trip h3{font-size:24px}
+.tripw{display:flex;flex-direction:column;gap:6px}.tripw .trip{flex:1}
+.trip .cont{background:var(--sun);color:#1d3557;border-radius:12px;padding:6px 12px;font-weight:800;align-self:flex-start}
+.restart{align-self:flex-start;background:none;border:0;color:var(--soft);font-weight:800;text-decoration:underline;min-height:44px;padding:0 4px}
 .trip .lvl{font-size:13px;font-weight:800;text-transform:uppercase;letter-spacing:.05em;color:var(--teal)}
 .trip.hardtrip{border-color:var(--coral)}.trip.hardtrip .lvl{color:var(--coral)}
 .trip .sub{color:var(--soft);font-weight:700}
@@ -136,7 +139,7 @@ button:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
 <section class="wrap" id="play" hidden>
   <div class="row-btns" style="justify-content:space-between;align-items:center;margin-bottom:12px">
     <h2 id="tripName" style="font-size:24px"></h2>
-    <button class="btn ghost" id="quit">Back to menu</button>
+    <button class="btn ghost" id="quit">Save &amp; back to menu</button>
   </div>
   <div class="map" id="map">
     <svg class="bg" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true" id="mapsvg"></svg>
@@ -348,8 +351,11 @@ function show(id) { ['menu', 'play', 'done'].forEach(s => $('#' + s).hidden = s 
 function renderMenu() {
   $('#trips').innerHTML = TRIPS.map((t, i) => { const s = starsOf(t.id), got = s.reduce((a, b) => a + (b || 0), 0);
     const max = t.cities.length * 3;
-    return `<button class="trip${t.hard ? ' hardtrip' : ''}" data-i="${i}"><span class="lvl">Level ${i + 1}${t.hard ? ' · harder' : ''}</span><span class="em" aria-hidden="true">${t.em}</span><h3>${t.name}</h3><span class="sub">${t.sub}</span><span class="eg">${t.eg}</span><span class="stars">${'★'.repeat(got)}<span style="opacity:.3">${'★'.repeat(Math.max(0, max - got))}</span> ${got}/${max}</span></button>`; }).join('');
+    const pg = (save.prog || {})[t.id];
+    const cont = pg ? `<span class="cont">▶ Continue: city ${pg.i + 1} of ${t.cities.length}, ${t.cities[pg.i][0]}</span>` : '';
+    return `<div class="tripw"><button class="trip${t.hard ? ' hardtrip' : ''}" data-i="${i}"><span class="lvl">Level ${i + 1}${t.hard ? ' · harder' : ''}</span><span class="em" aria-hidden="true">${t.em}</span><h3>${t.name}</h3><span class="sub">${t.sub}</span><span class="eg">${t.eg}</span><span class="stars">${'★'.repeat(got)}<span style="opacity:.3">${'★'.repeat(Math.max(0, max - got))}</span> ${got}/${max}</span>${cont}</button>${pg ? `<button class="restart" data-r="${i}">↺ Start this trip over</button>` : ''}</div>`; }).join('');
   document.querySelectorAll('.trip').forEach(b => b.onclick = () => startTrip(+b.dataset.i));
+  document.querySelectorAll('.restart').forEach(b => b.onclick = () => startTrip(+b.dataset.r, true));
   const m = save.mode || 'easy';
   $('#mode').innerHTML = `<span>Mode:</span><button data-m="easy" aria-pressed="${m === 'easy'}">Explorer: choose the answers</button><button data-m="pilot" aria-pressed="${m === 'pilot'}">Pilot: calculate it yourself ✎</button>`;
   document.querySelectorAll('#mode button').forEach(b => b.onclick = () => { save.mode = b.dataset.m; store(); renderMenu(); });
@@ -358,12 +364,26 @@ function renderMenu() {
 
 /* ---------- play ---------- */
 let st = null;
-function startTrip(ti) {
-  const t = TRIPS[ti];
-  st = { ti, t, i: 0, miles: 0, streak: 0, stamps: [], hard: save.mode === 'pilot' };
+function startTrip(ti, fresh) {
+  const t = TRIPS[ti]; save.prog = save.prog || {};
+  const pg = fresh ? null : save.prog[t.id];
+  if (fresh) { delete save.prog[t.id]; store(); }
+  st = { ti, t, i: pg ? pg.i : 0, miles: pg ? pg.miles : 0, streak: pg ? pg.streak : 0, stamps: pg ? pg.stamps.slice() : [], hard: save.mode === 'pilot' };
   $('#tripName').textContent = t.name + ' · ' + t.sub + (st.hard ? ' · Pilot mode ✎' : '');
-  drawMap(); show('play'); movePlane(0, true); startCity();
+  drawMap(); show('play'); movePlane(st.i, true); startCity();
+  if (pg) { st.msg = `Welcome back! You stopped at ${t.cities[st.i][0]}.`; st.cls = 'good'; render(); }
 }
+function saveProg() {
+  if (!st) return;
+  const next = st.phase === 'stamped' ? st.i + 1 : st.i;
+  save.prog = save.prog || {};
+  if (next >= st.t.cities.length) { finishTrip(true); return; }
+  if (next === 0 && !st.stamps.length) delete save.prog[st.t.id];
+  else save.prog[st.t.id] = { i: next, miles: st.miles, streak: st.streak, stamps: st.stamps.slice(0, next).map(v => v || 0) };
+  store();
+}
+addEventListener('pagehide', saveProg);
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') saveProg(); });
 function drawMap() {
   const pts = POS.map(p => p.join(',')).join(' ');
   $('#mapsvg').innerHTML = `<ellipse cx="16" cy="92" rx="22" ry="16" fill="var(--land)"/><ellipse cx="52" cy="8" rx="18" ry="12" fill="var(--land)"/><ellipse cx="86" cy="96" rx="20" ry="14" fill="var(--land)"/><ellipse cx="68" cy="48" rx="6" ry="5" fill="var(--land)" opacity=".8"/>
@@ -531,7 +551,7 @@ function stampCity(extra) {
   st.stamps[st.i] = stars; st.miles += (100 + bonus + streakB) * mult;
   st.phase = 'stamped'; st.cls = 'good';
   st.msg = (extra ? extra + ' ' : '') + `+${(100 + bonus + streakB) * mult} miles` + (st.hard ? ' (pilot ×2)' : '') + (bonus ? ' (no mistakes!)' : '') + (streakB ? ` · streak ×${st.streak}` : '');
-  render(st.rows.length - 1); markNodes(); chips();
+  render(st.rows.length - 1); markNodes(); chips(); saveProg();
   const s = document.createElement('div'); s.className = 'stamp';
   s.innerHTML = `<b>${st.t.cities[st.i][1]}</b>${st.t.cities[st.i][0].toUpperCase()}<br>APPROVED · ${'★'.repeat(stars)}`;
   document.body.appendChild(s); setTimeout(() => s.remove(), 1400);
@@ -541,18 +561,22 @@ function nextCity() {
   st.i++; movePlane(st.i); $('#desk').innerHTML = `<p class="story" style="margin:0">Flying to ${st.t.cities[st.i][0]}…</p>`;
   setTimeout(startCity, matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 1300);
 }
-function finishTrip() {
+function finishTrip(silent) {
   const id = st.t.id, prev = starsOf(id);
-  save[id] = st.stamps.map((s, i) => Math.max(s || 0, prev[i] || 0));
-  save.miles += st.miles; store();
+  if (!st.banked) {
+    if (save.prog) delete save.prog[id];
+    save[id] = st.stamps.map((s, i) => Math.max(s || 0, prev[i] || 0));
+    save.miles += st.miles; store(); st.banked = true;
+  }
+  if (silent) return;
   const got = st.stamps.reduce((a, b) => a + b, 0), max = st.t.cities.length * 3;
   $('#doneTitle').textContent = got >= max * .88 ? 'Amazing trip, explorer!' : got >= max * .66 ? 'Great trip!' : 'Trip complete!';
   $('#doneMsg').textContent = `You earned ${got} of ${max} stars and flew ${st.miles} miles.` + (got < max ? ' Fly again with fewer mistakes to collect every star.' : ' A perfect passport!');
   $('#pgrid').innerHTML = st.t.cities.map(([n, e], i) => `<div class="pst" style="--r:${R(-6, 6)}deg"><div class="e" aria-hidden="true">${e}</div><div class="n">${n}</div><div class="stars">${'★'.repeat(st.stamps[i])}<span style="opacity:.3">${'★'.repeat(3 - st.stamps[i])}</span></div></div>`).join('');
   const ti = st.ti; st = null; chips(); show('done');
-  $('#again').onclick = () => startTrip(ti);
+  $('#again').onclick = () => startTrip(ti, true);
 }
-$('#quit').onclick = () => { st = null; renderMenu(); show('menu'); };
+$('#quit').onclick = () => { saveProg(); st = null; renderMenu(); show('menu'); };
 $('#toMenu').onclick = () => { renderMenu(); show('menu'); };
 document.addEventListener('keydown', e => {
   if ($('#play').hidden || e.target.tagName === 'INPUT' || !/^[1-4]$/.test(e.key)) return;
