@@ -31,9 +31,9 @@ button:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
 .btn.ghost{background:var(--card);color:var(--ink);box-shadow:0 4px 0 var(--line);border:2px solid var(--line)}
 .wrap{max-width:1120px;margin:0 auto;padding:20px max(4vw,14px) 40px}
 /* menu */
-.hero{border-radius:24px;padding:28px;background:linear-gradient(160deg,var(--sea1),var(--sea2));color:#fff;position:relative;overflow:hidden;min-height:220px}
+.hero{border-radius:24px;padding:28px 28px 76px;background:linear-gradient(160deg,var(--sea1),var(--sea2));color:#fff;position:relative;overflow:hidden;min-height:220px}
 .hero h2{font-size:clamp(32px,5vw,48px);font-weight:700;max-width:16ch;text-wrap:balance}
-.hero p{max-width:46ch;font-weight:700;margin:12px 0 0}
+.hero p{max-width:46ch;position:relative;z-index:1;font-weight:700;margin:12px 0 0}
 .hero .bigplane{position:absolute;right:4%;top:18%;width:clamp(120px,22vw,220px);animation:bob 3s ease-in-out infinite}
 .hero .isl{position:absolute;bottom:-30px;border-radius:50%;background:var(--land)}
 @keyframes bob{50%{transform:translateY(-10px) rotate(-3deg)}}
@@ -49,7 +49,16 @@ button:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
 .trip.hardtrip{border-color:var(--coral)}.trip.hardtrip .lvl{color:var(--coral)}
 .trip .sub{color:var(--soft);font-weight:700}
 .trip .eg{font-family:Fredoka,Verdana,sans-serif;font-size:19px;color:var(--teal)}
-.stars{color:#e0a100;font-weight:800;letter-spacing:1px}
+.stars{display:inline-flex;gap:2px;vertical-align:middle}
+.sv{width:1em;height:1em;fill:#f5b301;filter:drop-shadow(0 1px 0 rgba(160,100,0,.35))}
+.sv.off{fill:currentColor;opacity:.22;filter:none}
+.prog{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:4px}
+.pips{display:flex;gap:6px}
+.pip{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;font-size:17px;border:2px dashed var(--line);position:relative}
+.pip .pe{filter:grayscale(1);opacity:.35}
+.pip.s1{border:3px solid #c98a4b;background:light-dark(#fbefe3,#3a2c20)}.pip.s2{border:3px solid #9fb3c8;background:light-dark(#eef3f8,#24313d)}.pip.s3{border:3px solid #f5b301;background:light-dark(#fff4cc,#3b3313)}
+.pip[class*=s] .pe{filter:none;opacity:1}
+.total{display:inline-flex;align-items:center;gap:5px;background:light-dark(#fff4cc,#3b3313);color:light-dark(#7a5500,#ffd76a);border-radius:99px;padding:3px 12px;font-weight:800;font-size:15px}
 .how{margin-top:22px;background:var(--card);border:2px dashed var(--line);border-radius:20px;padding:18px 22px;color:var(--soft)}
 .how b{color:var(--ink)}
 /* play */
@@ -60,7 +69,7 @@ button:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
 .node.done .dot{border-color:var(--ok)}
 .node.cur .dot{border-color:var(--sun);animation:pulse 1.4s infinite}
 .node .nm{max-width:110px;text-align:center;line-height:1.15}
-.node .st{font-size:11px;color:var(--sun);height:14px}
+.node .st{font-size:13px;color:#fff;height:15px}
 @keyframes pulse{50%{box-shadow:0 0 0 8px rgba(255,201,60,.45)}}
 .plane{position:absolute;width:54px;height:54px;transform:translate(-50%,-50%);transition:left 1.3s ease-in-out,top 1.3s ease-in-out;z-index:3;filter:drop-shadow(0 4px 3px rgba(0,0,0,.3))}
 .plane svg{width:100%;height:100%;transition:transform .4s}
@@ -171,6 +180,9 @@ const T = b => b < 0 ? ' − ' + F(-b) : ' + ' + F(b);
 const INV = b => b < 0 ? '+' + F(-b) : '−' + F(b);
 const WS = b => b < 0 ? '−' + F(-b) : '+' + F(b);
 const OPP = 'That makes it worse! Use the opposite operation.';
+const STAR = '<path d="M12 2.6l2.8 5.9 6.5.8-4.8 4.5 1.2 6.4L12 17l-5.7 3.2 1.2-6.4-4.8-4.5 6.5-.8z"/>';
+const sv = on => `<svg class="sv${on ? '' : ' off'}" viewBox="0 0 24 24" aria-hidden="true">${STAR}</svg>`;
+const starRow = n => `<span class="stars" role="img" aria-label="${n} of 3 stars">${sv(n >= 1) + sv(n >= 2) + sv(n >= 3)}</span>`;
 
 /* ---------- equation generators ---------- */
 function oneStep() {
@@ -321,28 +333,28 @@ function bothSides() {
 const worldTour = () => pick([twoStep, paren, multiStep, multiStep, bothSides, bothSides])();
 
 /* ---------- trips ---------- */
-const POS = [[7, 74], [19, 34], [32, 68], [45, 30], [58, 68], [71, 32], [83, 70], [94, 32]];
+const POS = [[9, 72], [26, 34], [43, 66], [59, 30], [75, 64], [91, 32]];
 const TRIPS = [
   { id: 'europe', em: '🥐', name: 'Europe Express', sub: 'One-step equations', eg: 'x − 8 = 5   ·   −4p = 28', gen: oneStep,
-    cities: [['Paris', '🗼'], ['Rome', '🏛️'], ['Barcelona', '⛪'], ['Amsterdam', '🌷'], ['Prague', '🏰'], ['Vienna', '🎻'], ['Athens', '🏺'], ['London', '💂']] },
+    cities: [['Paris', '🗼'], ['Rome', '🏛️'], ['Barcelona', '⛪'], ['Amsterdam', '🌷'], ['Prague', '🏰'], ['London', '💂']] },
   { id: 'asia', em: '🍜', name: 'Asia Adventure', sub: 'Two-step equations', eg: '3x − 5 = 16   ·   (x/3) + 9 = 15', gen: twoStep,
-    cities: [['Tokyo', '🗻'], ['Seoul', '🏯'], ['Beijing', '🐼'], ['Bangkok', '🐘'], ['Hanoi', '🍜'], ['Bali', '🌴'], ['Singapore', '🦁'], ['Mumbai', '🕌']] },
+    cities: [['Tokyo', '🗻'], ['Seoul', '🏯'], ['Beijing', '🐼'], ['Bangkok', '🐘'], ['Bali', '🌴'], ['Mumbai', '🕌']] },
   { id: 'americas', em: '🌮', name: 'Americas Road Trip', sub: 'Equations with parentheses', eg: '8(x + 2) = 32   ·   ½(b − 8) = 4', gen: paren,
-    cities: [['New York', '🗽'], ['Chicago', '🌭'], ['Mexico City', '🌵'], ['Havana', '🚗'], ['Lima', '🦙'], ['Rio', '🎭'], ['Buenos Aires', '💃'], ['Toronto', '🍁']] },
+    cities: [['New York', '🗽'], ['Mexico City', '🌵'], ['Havana', '🚗'], ['Lima', '🦙'], ['Rio', '🎭'], ['Buenos Aires', '💃']] },
   { id: 'africa', em: '🦒', name: 'Africa Safari', sub: 'Multi-step: distribute & combine', eg: '4(y − 2) − y = 13   ·   3x + 4x − 5 = 23', gen: multiStep, hard: true,
-    cities: [['Cairo', '🐪'], ['Marrakesh', '🧿'], ['Accra', '🥁'], ['Nairobi', '🦒'], ['Serengeti', '🦓'], ['Zanzibar', '🐠'], ['Victoria Falls', '🌈'], ['Cape Town', '🐧']] },
+    cities: [['Cairo', '🐪'], ['Marrakesh', '🧿'], ['Nairobi', '🦒'], ['Zanzibar', '🐠'], ['Victoria Falls', '🌈'], ['Cape Town', '🐧']] },
   { id: 'oceania', em: '🏝️', name: 'Pacific Island Hop', sub: 'Variables on both sides', eg: '5x + 3 = 2x + 18   ·   3(x − 2) = x + 8', gen: bothSides, hard: true,
-    cities: [['Sydney', '🦘'], ['Melbourne', '☕'], ['Great Barrier Reef', '🐢'], ['Auckland', '🥝'], ['Queenstown', '🏔️'], ['Fiji', '🌺'], ['Tahiti', '🐚'], ['Hawaii', '🌋']] },
+    cities: [['Sydney', '🦘'], ['Great Barrier Reef', '🐢'], ['Auckland', '🥝'], ['Fiji', '🌺'], ['Tahiti', '🐚'], ['Hawaii', '🌋']] },
   { id: 'world', em: '🌍', name: 'Round-the-World Challenge', sub: 'Everything mixed: the boss level', eg: 'all equation types, no warning which', gen: worldTour, hard: true,
-    cities: [['Reykjavik', '🧊'], ['Moscow', '🪆'], ['Dubai', '🏙️'], ['Delhi', '🐅'], ['Shanghai', '🏮'], ['Machu Picchu', '⛰️'], ['Antarctica', '🐧'], ['Home', '🏠']] }];
-const CUSTOMS = [2, 5, 7];
+    cities: [['Reykjavik', '🧊'], ['Moscow', '🪆'], ['Dubai', '🏙️'], ['Shanghai', '🏮'], ['Machu Picchu', '⛰️'], ['Home', '🏠']] }];
+const CUSTOMS = [2, 5];
 const STORIES = ['The ticket machine shows a puzzle. Solve it to print your ticket.', 'Your hotel door has a code lock. Find x to open it.', 'A tour guide asks for the secret number before the tour starts.',
   'The museum ticket costs x coins. Work it out!', 'Your luggage locker is locked with an equation.', 'The train conductor wants x before you can board.'];
 
 let save = { miles: 0 };
 try { save = JSON.parse(localStorage.getItem('eqExplorer')) || save; } catch (e) {}
 const store = () => { try { localStorage.setItem('eqExplorer', JSON.stringify(save)); } catch (e) {} };
-const starsOf = id => save[id] || [];
+const starsOf = id => (save[id] || []).slice(0, (TRIPS.find(t => t.id === id) || { cities: [] }).cities.length);
 const totalStamps = () => TRIPS.reduce((s, t) => s + starsOf(t.id).filter(Boolean).length, 0);
 function chips() { $('#milesChip').textContent = (save.miles + (st ? st.miles : 0)).toLocaleString('en') + ' miles'; $('#stampChip').textContent = totalStamps() + (st ? st.stamps.length : 0) + ' stamps'; }
 
@@ -351,9 +363,10 @@ function show(id) { ['menu', 'play', 'done'].forEach(s => $('#' + s).hidden = s 
 function renderMenu() {
   $('#trips').innerHTML = TRIPS.map((t, i) => { const s = starsOf(t.id), got = s.reduce((a, b) => a + (b || 0), 0);
     const max = t.cities.length * 3;
+    if (save.prog && save.prog[t.id] && save.prog[t.id].i >= t.cities.length) delete save.prog[t.id];
     const pg = (save.prog || {})[t.id];
     const cont = pg ? `<span class="cont">▶ Continue: city ${pg.i + 1} of ${t.cities.length}, ${t.cities[pg.i][0]}</span>` : '';
-    return `<div class="tripw"><button class="trip${t.hard ? ' hardtrip' : ''}" data-i="${i}"><span class="lvl">Level ${i + 1}${t.hard ? ' · harder' : ''}</span><span class="em" aria-hidden="true">${t.em}</span><h3>${t.name}</h3><span class="sub">${t.sub}</span><span class="eg">${t.eg}</span><span class="stars">${'★'.repeat(got)}<span style="opacity:.3">${'★'.repeat(Math.max(0, max - got))}</span> ${got}/${max}</span>${cont}</button>${pg ? `<button class="restart" data-r="${i}">↺ Start this trip over</button>` : ''}</div>`; }).join('');
+    return `<div class="tripw"><button class="trip${t.hard ? ' hardtrip' : ''}" data-i="${i}"><span class="lvl">Level ${i + 1}${t.hard ? ' · harder' : ''}</span><span class="em" aria-hidden="true">${t.em}</span><h3>${t.name}</h3><span class="sub">${t.sub}</span><span class="eg">${t.eg}</span><span class="prog"><span class="pips">${t.cities.map(([n, e], j) => `<span class="pip${s[j] ? ' s' + s[j] : ''}" title="${n}"><span class="pe">${e}</span></span>`).join('')}</span><span class="total">${sv(true)} ${got} / ${max}</span></span>${cont}</button>${pg ? `<button class="restart" data-r="${i}">↺ Start this trip over</button>` : ''}</div>`; }).join('');
   document.querySelectorAll('.trip').forEach(b => b.onclick = () => startTrip(+b.dataset.i));
   document.querySelectorAll('.restart').forEach(b => b.onclick = () => startTrip(+b.dataset.r, true));
   const m = save.mode || 'easy';
@@ -398,7 +411,7 @@ function drawMap() {
 }
 function markNodes() {
   st.t.cities.forEach((c, i) => { const n = $('#node' + i); n.classList.toggle('done', i < st.i || !!st.stamps[i]); n.classList.toggle('cur', i === st.i && !st.stamps[i]);
-    n.querySelector('.st').textContent = st.stamps[i] ? '★'.repeat(st.stamps[i]) : ''; });
+    n.querySelector('.st').innerHTML = st.stamps[i] ? starRow(st.stamps[i]) : ''; });
 }
 function movePlane(i, instant) {
   const pl = $('#plane'), prev = st.planeAt ?? i, [x0, y0] = POS[prev], [x1, y1] = POS[i];
@@ -553,7 +566,7 @@ function stampCity(extra) {
   st.msg = (extra ? extra + ' ' : '') + `+${(100 + bonus + streakB) * mult} miles` + (st.hard ? ' (pilot ×2)' : '') + (bonus ? ' (no mistakes!)' : '') + (streakB ? ` · streak ×${st.streak}` : '');
   render(st.rows.length - 1); markNodes(); chips(); saveProg();
   const s = document.createElement('div'); s.className = 'stamp';
-  s.innerHTML = `<b>${st.t.cities[st.i][1]}</b>${st.t.cities[st.i][0].toUpperCase()}<br>APPROVED · ${'★'.repeat(stars)}`;
+  s.innerHTML = `<b>${st.t.cities[st.i][1]}</b>${st.t.cities[st.i][0].toUpperCase()}<br>APPROVED<br><span style="font-size:30px;color:var(--coral)">${starRow(stars)}</span>`;
   document.body.appendChild(s); setTimeout(() => s.remove(), 1400);
 }
 function nextCity() {
@@ -572,7 +585,7 @@ function finishTrip(silent) {
   const got = st.stamps.reduce((a, b) => a + b, 0), max = st.t.cities.length * 3;
   $('#doneTitle').textContent = got >= max * .88 ? 'Amazing trip, explorer!' : got >= max * .66 ? 'Great trip!' : 'Trip complete!';
   $('#doneMsg').textContent = `You earned ${got} of ${max} stars and flew ${st.miles} miles.` + (got < max ? ' Fly again with fewer mistakes to collect every star.' : ' A perfect passport!');
-  $('#pgrid').innerHTML = st.t.cities.map(([n, e], i) => `<div class="pst" style="--r:${R(-6, 6)}deg"><div class="e" aria-hidden="true">${e}</div><div class="n">${n}</div><div class="stars">${'★'.repeat(st.stamps[i])}<span style="opacity:.3">${'★'.repeat(3 - st.stamps[i])}</span></div></div>`).join('');
+  $('#pgrid').innerHTML = st.t.cities.map(([n, e], i) => `<div class="pst" style="--r:${R(-6, 6)}deg"><div class="e" aria-hidden="true">${e}</div><div class="n">${n}</div><div style="font-size:24px;color:#fff;margin-top:4px">${starRow(st.stamps[i] || 0)}</div></div>`).join('');
   const ti = st.ti; st = null; chips(); show('done');
   $('#again').onclick = () => startTrip(ti, true);
 }
