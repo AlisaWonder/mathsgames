@@ -1,0 +1,369 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Maths quest</title>
+<meta name="claude:search" content="A maths practice game for Year 9 with levels: shape and angle vocabulary, angle facts, parallel lines, powers and standard form, and expanding brackets. It includes writing and solving simple angle equations. Players tap answers or type numbers, earn stars and unlock the next level. Includes flip word cards for learning terms. Bright purple game-style cards on exercise-book grid paper, built for phones and tablets.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&family=Nunito:wght@500;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday game for a 14-year-old: friendly, bright, never childish
+   IDEA an exercise book turned into a quest: grid paper, chunky sticker-like cards
+   PICTURE the question card itself with a large hand-drawn style diagram
+   COLOUR white grid paper, ink, violet leads (her favourite), sun yellow stars, coral for x
+   TYPE Baloo 2 display + Nunito text
+   LAYOUT one column on phone; map tiles 2-3 across on tablet; card centred up to 720px */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#15122a);--grid:light-dark(#e6e1fb,#221d40);--ink:light-dark(#1d1537,#f3efff);--card:light-dark(#ffffff,#201a3d);--soft:light-dark(#f2ecff,#2b2352);--vi:light-dark(#7438e8,#a57bff);--vi2:light-dark(#c9b3ff,#5b3aa8);--sun:#ffc83d;--co:light-dark(#f0503c,#ff7a66);--ok:light-dark(#139a55,#3fd98a);--muted:light-dark(#5d557a,#bdb3dc)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);background-size:26px 26px;color:var(--ink);font:17px/1.5 Nunito,system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+button{font:inherit;color:inherit;cursor:pointer}
+.wrap{max-width:760px;margin:0 auto;padding:max(14px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) max(28px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left))}
+h1,h2,h3{font-family:"Baloo 2",Nunito,sans-serif;line-height:1.05;letter-spacing:-.02em;margin:0;text-wrap:balance}
+h1{font-size:clamp(34px,8vw,48px);font-weight:800}
+h2{font-size:clamp(26px,6vw,34px);font-weight:800}
+.top{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:6px 0 18px}
+.pill{display:inline-flex;align-items:center;gap:6px;background:var(--ink);color:var(--bg);border-radius:99px;padding:6px 14px;font-weight:800;white-space:nowrap}
+.pill b{color:var(--sun)}
+.lead{color:var(--muted);margin:6px 0 0}
+.card{background:var(--card);border:3px solid var(--ink);border-radius:20px;box-shadow:5px 6px 0 var(--ink)}
+.learn{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:14px;align-items:center;padding:14px 16px;margin-bottom:18px;background:var(--vi);color:#fff;border-color:var(--ink);text-align:left;width:100%}
+.learn svg{width:64px;height:64px}
+.learn h3{font-size:24px}
+.learn p{margin:2px 0 0;font-size:15px;opacity:.92}
+.learn .go{background:#fff;color:var(--vi);border-radius:12px;padding:8px 14px;font-weight:800;white-space:nowrap}
+.map{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:16px}
+.lv{position:relative;text-align:left;padding:14px 14px 12px;display:grid;grid-template-columns:62px minmax(0,1fr);gap:4px 12px;align-items:center;min-height:104px}
+.lv:not(:disabled):active{transform:translate(3px,3px);box-shadow:2px 3px 0 var(--ink)}
+.lv:disabled{opacity:.5;cursor:default;box-shadow:none}
+.lv .ic{grid-row:span 2;width:62px;height:62px;border-radius:16px;background:var(--soft);display:grid;place-items:center}
+.lv .ic svg{width:48px;height:48px}
+.lv h3{font-size:21px}
+.lv small{display:block;color:var(--muted);font-size:14px;line-height:1.3}
+.lv .st{grid-column:2;font-size:20px;letter-spacing:2px;color:var(--grid)}
+.lv .st i{font-style:normal;color:var(--sun);-webkit-text-stroke:1px var(--ink)}
+.lv .st span{color:light-dark(#d9d2f0,#3a3266)}
+.tag{position:absolute;top:-11px;right:12px;background:var(--co);color:#fff;font-size:13px;font-weight:800;border-radius:99px;padding:1px 10px;border:2px solid var(--ink)}
+.lock{font-size:14px;color:var(--muted)}
+.foot{display:flex;justify-content:center;margin-top:22px}
+.link{background:none;border:0;color:var(--muted);text-decoration:underline;font-size:14px;padding:10px;min-height:44px}
+.bar{display:flex;align-items:center;gap:10px;margin:4px 0 12px}
+.back{width:44px;height:44px;border-radius:12px;border:2.5px solid var(--ink);background:var(--card);font-size:22px;font-weight:800;display:grid;place-items:center;flex:none}
+.prog{flex:1;height:14px;border:2.5px solid var(--ink);border-radius:99px;background:var(--card);overflow:hidden}
+.prog i{display:block;height:100%;background:var(--vi);transition:width .3s}
+.hearts{color:var(--co);font-size:20px;white-space:nowrap;letter-spacing:1px}
+.q{padding:16px 16px 18px}
+.qt{font-size:clamp(19px,4.6vw,23px);font-weight:800;margin:0 0 4px;line-height:1.3}
+.qn{color:var(--vi);font-weight:800;font-size:14px}
+.fig{margin:6px 0 10px;display:flex;justify-content:center}
+.fig svg{width:100%;max-width:520px;height:auto;max-height:36vh;overflow:visible}
+.opts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.opts.long{grid-template-columns:minmax(0,1fr)}
+.opt{min-height:58px;border:2.5px solid var(--ink);border-radius:14px;background:var(--soft);font-weight:800;font-size:18px;padding:8px 10px;line-height:1.25}
+.opt:active{transform:translateY(2px)}
+.opt.ok{background:var(--ok);color:#fff}
+.opt.no{background:var(--co);color:#fff}
+.opt:disabled{cursor:default}
+.numf{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.numf input{flex:1 1 160px;font:800 22px Nunito,sans-serif;padding:10px 14px;border:2.5px solid var(--ink);border-radius:14px;background:var(--card);color:var(--ink);min-height:58px;width:100%}
+.numf input:focus,.opt:focus-visible,.btn:focus-visible{outline:3px solid var(--vi);outline-offset:2px}
+.unit{font-weight:800;font-size:20px}
+.btn{min-height:54px;border:2.5px solid var(--ink);border-radius:14px;background:var(--vi);color:#fff;font-weight:800;font-size:18px;padding:8px 22px;box-shadow:3px 4px 0 var(--ink)}
+.btn.alt{background:var(--card);color:var(--ink)}
+.btn:active{transform:translate(2px,3px);box-shadow:1px 1px 0 var(--ink)}
+.fb{margin-top:14px;border-radius:14px;padding:12px 14px;border:2.5px solid var(--ink);display:grid;gap:8px}
+.fb.good{background:color-mix(in srgb,var(--ok) 16%,var(--card))}
+.fb.bad{background:color-mix(in srgb,var(--co) 14%,var(--card))}
+.fb h3{font-size:22px}
+.fb p{margin:0}
+.fb .btn{justify-self:end}
+.pop{position:fixed;left:50%;top:38%;font:800 44px "Baloo 2",sans-serif;color:var(--vi);pointer-events:none;animation:pop .9s ease-out forwards;-webkit-text-stroke:1.5px var(--ink)}
+@keyframes pop{from{opacity:0;transform:translate(-50%,10px) scale(.6)}25%{opacity:1;transform:translate(-50%,0) scale(1.1)}to{opacity:0;transform:translate(-50%,-60px) scale(1)}}
+@media (prefers-reduced-motion:reduce){.pop{animation:none;opacity:0}.prog i{transition:none}}
+.intro{padding:20px 18px}
+.intro ul{padding-left:20px;margin:12px 0 18px}
+.intro li{margin:6px 0}
+.row{display:flex;gap:10px;flex-wrap:wrap}
+.big{font:800 clamp(44px,12vw,64px)/1 "Baloo 2",sans-serif;color:var(--sun);-webkit-text-stroke:2px var(--ink);letter-spacing:4px}
+.rev{margin:14px 0;padding:0;list-style:none;display:grid;gap:8px}
+.rev li{background:var(--soft);border-radius:12px;padding:10px 12px;font-size:16px}
+.rev b{color:var(--vi)}
+.fl{perspective:1000px;margin:6px 0 14px}
+.fc{position:relative;min-height:min(56vh,420px);transition:transform .45s;transform-style:preserve-3d;cursor:pointer}
+.fc.on{transform:rotateY(180deg)}
+.side{position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden;display:grid;place-items:center;align-content:center;gap:8px;padding:18px;text-align:center}
+.side svg{width:100%;max-width:440px;max-height:34vh}
+.side.b{transform:rotateY(180deg);background:var(--vi);color:#fff}
+.side.b h2{font-size:clamp(32px,8vw,44px)}
+.side.b p{margin:0;font-size:18px;max-width:30ch}
+.hint{color:var(--muted);font-size:15px}
+@media (prefers-reduced-motion:reduce){.fc{transition:none}}
+sup{font-size:.65em}
+.eq{white-space:nowrap}
+.fr{display:inline-flex;flex-direction:column;vertical-align:middle;text-align:center;font-size:.9em;line-height:1.1}
+.fr i{font-style:normal;padding:0 3px}
+.fr i+i{border-top:2px solid currentColor}
+svg .ln{stroke:var(--ink);stroke-width:3;stroke-linecap:round;fill:none}
+svg .pl{stroke:var(--vi);stroke-width:3.5;stroke-linecap:round}
+svg .sh{fill:color-mix(in srgb,var(--vi) 13%,transparent);stroke:var(--ink);stroke-width:3;stroke-linejoin:round}
+svg .wf{fill:color-mix(in srgb,var(--vi) 20%,transparent)}
+svg .arc,svg .sq{fill:none;stroke:var(--vi);stroke-width:2.5}
+svg .wf.b{fill:color-mix(in srgb,var(--co) 24%,transparent)}
+svg .arc.b{stroke:var(--co)}
+svg .tk,svg .ar{stroke:var(--ink);stroke-width:2.5;fill:none;stroke-linecap:round;stroke-linejoin:round}
+svg .dot{fill:var(--ink)}
+svg text{font:800 17px Nunito,sans-serif;text-anchor:middle;dominant-baseline:central;paint-order:stroke;stroke:var(--card);stroke-width:5px;stroke-linejoin:round;fill:var(--ink)}
+svg text.lx{fill:var(--co);font-size:21px;font-style:italic}
+svg text.la{fill:var(--vi);font-size:21px;font-style:italic}
+svg text.lbb{fill:var(--co);font-size:21px;font-style:italic}
+.side.b svg text{stroke:var(--vi)}
+@media (min-width:700px){.q{padding:22px 26px 24px}.opts.long{grid-template-columns:repeat(2,minmax(0,1fr))}}
+</style>
+</head>
+<body>
+<div class="wrap" id="app">
+  <div class="top"><div><h1>Maths quest</h1><p class="lead">Everything we have covered so far, level by level.</p></div></div>
+</div>
+<script>
+{
+// ---------- helpers ----------
+const R=Math.PI/180,W=400,H=280;
+const ri=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
+const pick=a=>a[Math.floor(Math.random()*a.length)];
+const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const f=n=>Math.round(n*10)/10;
+const pol=(V,d,r)=>({x:V.x+r*Math.cos(d*R),y:V.y-r*Math.sin(d*R)});
+const dir=(P,Q)=>((Math.atan2(P.y-Q.y,Q.x-P.x)/R)+720)%360;
+const mid=(A,B)=>({x:(A.x+B.x)/2,y:(A.y+B.y)/2});
+const seg=(A,B,c='ln')=>`<line class="${c}" x1="${f(A.x)}" y1="${f(A.y)}" x2="${f(B.x)}" y2="${f(B.y)}"/>`;
+const poly=(p,c='sh')=>`<polygon class="${c}" points="${p.map(q=>f(q.x)+','+f(q.y)).join(' ')}"/>`;
+const txt=(p,s,c='')=>`<text class="${c}" x="${f(p.x)}" y="${f(p.y)}">${s}</text>`;
+const dots=p=>p.map(q=>`<circle class="dot" cx="${f(q.x)}" cy="${f(q.y)}" r="4"/>`).join('');
+const deg=n=>n+'°';
+function arc(V,a0,sw,r,label,b){
+  let s='';
+  if(Math.abs(sw-90)<0.5){const k=r*0.5,u=pol(V,a0,k),w=pol(V,a0+90,k),c=pol(u,a0+90,k);s+=`<path class="wf${b?' b':''}" d="M${f(V.x)} ${f(V.y)}L${f(u.x)} ${f(u.y)}L${f(c.x)} ${f(c.y)}L${f(w.x)} ${f(w.y)}Z"/><path class="sq${b?' arc b':''}" d="M${f(u.x)} ${f(u.y)}L${f(c.x)} ${f(c.y)}L${f(w.x)} ${f(w.y)}"/>`}
+  else{const p0=pol(V,a0,r),p1=pol(V,a0+sw,r),A=`A${r} ${r} 0 ${sw>180?1:0} 0 ${f(p1.x)} ${f(p1.y)}`;s+=`<path class="wf${b?' b':''}" d="M${f(V.x)} ${f(V.y)}L${f(p0.x)} ${f(p0.y)}${A}Z"/><path class="arc${b?' b':''}" d="M${f(p0.x)} ${f(p0.y)}${A}"/>`}
+  if(label!=null){const L=String(label),lr=r+(sw<38?24:15)+(L.length>3?7:L.length>2?3:0);s+=txt(pol(V,a0+sw/2,lr),L,L==='x'?'lx':L==='a'?'la':L==='b'?'lbb':'')}
+  return s;
+}
+function between(V,U,Wp,r,label,b){const a1=dir(V,U),a2=dir(V,Wp);let sw=(a2-a1+360)%360;return sw>180?arc(V,a2,360-sw,r,label,b):arc(V,a1,sw,r,label,b)}
+function ticks(A,B,n){let s='';const M=mid(A,B),d=dir(A,B);for(let i=0;i<n;i++){const c=pol(M,d,(i-(n-1)/2)*7);s+=seg(pol(c,d+90,8),pol(c,d-90,8),'tk')}return s}
+function arrows(A,B,n){let s='';const M=mid(A,B),d=dir(A,B);for(let i=0;i<n;i++){const t=pol(M,d,(i-(n-1)/2)*10+4),a=pol(t,d+150,10),b=pol(t,d-150,10);s+=`<path class="ar" d="M${f(a.x)} ${f(a.y)}L${f(t.x)} ${f(t.y)}L${f(b.x)} ${f(b.y)}"/>`}return s}
+function fit(pts,rot=0,m=46){const c=Math.cos(rot*R),s=Math.sin(rot*R);const q=pts.map(p=>({x:p.x*c-p.y*s,y:p.x*s+p.y*c}));const xs=q.map(p=>p.x),ys=q.map(p=>p.y);const x0=Math.min(...xs),x1=Math.max(...xs),y0=Math.min(...ys),y1=Math.max(...ys);const k=Math.min((W-2*m)/(x1-x0||1),(H-2*m)/(y1-y0||1));const ox=(W-k*(x1-x0))/2,oy=(H-k*(y1-y0))/2;return q.map(p=>({x:ox+k*(p.x-x0),y:oy+k*(y1-p.y)}))}
+function tri(A,B){const C=180-A-B,b=Math.sin(B*R)/Math.sin(C*R);return[{x:0,y:0},{x:1,y:0},{x:b*Math.cos(A*R),y:b*Math.sin(A*R)}]}
+const svgW=s=>`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="diagram">${s}</svg>`;
+function mc(prompt,correct,wrong,explain,svg,long){const seen=new Set([correct]),opts=[correct];for(const w of wrong){if(!seen.has(w)&&opts.length<4){seen.add(w);opts.push(w)}}shuffle(opts);return{kind:'mc',prompt,svg,options:opts,answer:opts.indexOf(correct),show:correct,explain,long:long||opts.some(o=>o.replace(/<[^>]+>/g,'').length>16)}}
+const num=(prompt,answer,explain,svg,unit='')=>({kind:'num',prompt,answer,show:(typeof answer==='number'?fmtN(answer):answer)+unit,explain,svg,unit});
+const fmtN=n=>n.toLocaleString('en-GB',{maximumFractionDigits:12});
+const fr=(a,b)=>`<span class="fr"><i>${a}</i><i>${b}</i></span>`;
+const M='−';
+
+// ---------- level 1: words ----------
+const TRI_SIDES={Equilateral:'All three sides are equal (the same tick marks on every side). All angles are 60°.',Isosceles:'Two sides are equal (two sides have the same tick mark). The two base angles are equal too.',Scalene:'No sides are equal (all tick marks are different), so all three angles are different.'};
+function drawTriSides(t){const A=t==='Equilateral'?[60,60]:t==='Isosceles'?pick([[70,70],[40,40],[65,65],[30,30]]):pick([[40,75],[35,60],[50,95],[30,65],[45,80]]);const p=fit(tri(A[0],A[1]),pick([0,0,10,-10,180]));const n=t==='Equilateral'?[1,1,1]:t==='Isosceles'?[0,1,1]:[1,2,3];return poly(p)+(n[0]?ticks(p[0],p[1],n[0]):'')+ticks(p[1],p[2],n[1])+ticks(p[2],p[0],n[2])}
+function q_triSides(){const t=pick(Object.keys(TRI_SIDES));return mc('What type of triangle is this?',t,shuffle(Object.keys(TRI_SIDES)),TRI_SIDES[t],drawTriSides(t))}
+const TRI_ANG={'Acute-angled':'All three angles are less than 90°.','Right-angled':'One angle is exactly 90° (the little square).','Obtuse-angled':'One angle is bigger than 90°.'};
+function drawTriAng(t,lab=true){let A,B;if(t==='Right-angled'){A=90;B=ri(30,60)}else if(t==='Obtuse-angled'){A=ri(100,130);B=ri(20,35)}else{do{A=ri(50,78);B=ri(50,78)}while(180-A-B>85||180-A-B<35)}const C=180-A-B,p=fit(tri(A,B),pick([0,0,8,-8]));return poly(p)+between(p[0],p[1],p[2],30,lab?deg(A):null)+between(p[1],p[2],p[0],30,lab?deg(B):null)+between(p[2],p[0],p[1],30,lab?deg(C):null)}
+function q_triAng(){const t=pick(Object.keys(TRI_ANG));return mc('Which word describes this triangle?',t,Object.keys(TRI_ANG),TRI_ANG[t],drawTriAng(t))}
+const PNAME={3:'Triangle',4:'Quadrilateral',5:'Pentagon',6:'Hexagon',7:'Heptagon',8:'Octagon',9:'Nonagon',10:'Decagon',12:'Dodecagon'};
+function drawPoly(n,irr){const p=[];for(let i=0;i<n;i++){const a=90+360*i/n+(irr?ri(-10,10):0),r=irr?0.75+Math.random()*0.3:1;p.push({x:r*Math.cos(a*R),y:r*Math.sin(a*R)})}const q=fit(p,0,40);return poly(q)+dots(q)}
+function q_poly(){const n=pick([5,6,7,8,9,10,5,6,7,8]);const near=[n-1,n+1,n-2,n+2,12,4].filter(k=>PNAME[k]).map(k=>PNAME[k]);const e=`It has ${n} sides, so it is a ${PNAME[n].toLowerCase()}. Count the corners (vertices): there are ${n}.`;if(Math.random()<0.5)return mc('What is the name of this polygon?',PNAME[n],near,e,drawPoly(n,Math.random()<0.5));return mc(`A polygon with <b>${n}</b> sides is called a…`,PNAME[n],near,e)}
+const ANG={Acute:'less than 90°',Right:'exactly 90°',Obtuse:'between 90° and 180°',Straight:'exactly 180°',Reflex:'more than 180°'};
+function drawAngle(t,lab=true){const d=t==='Acute'?ri(25,80):t==='Right'?90:t==='Obtuse'?ri(105,160):t==='Straight'?180:ri(210,320);const a0=t==='Reflex'?ri(-20,20):pick([0,0,10,-10]);const V={x:200,y:t==='Acute'||t==='Obtuse'||t==='Right'?200:145};const r=t==='Reflex'?100:130;return seg(V,pol(V,a0,r))+seg(V,pol(V,a0+d,r))+arc(V,a0,d,t==='Reflex'?30:38,lab?deg(d):null)+dots([V])}
+function q_angle(){const t=pick(Object.keys(ANG)),o=shuffle(Object.keys(ANG).filter(k=>k!==t));return mc('What type of angle is this?',t,o,`${t} angle: ${ANG[t]}.`,drawAngle(t))}
+const QUAD={Square:'4 equal sides and 4 right angles.',Rectangle:'4 right angles; opposite sides are equal.',Rhombus:'4 equal sides, but the angles are not 90°.',Parallelogram:'Two pairs of parallel sides (the arrows); opposite sides are equal.',Trapezium:'Exactly one pair of parallel sides.',Kite:'Two pairs of equal sides next to each other.'};
+function drawQuad(t){const P={Square:[[0,0],[1,0],[1,1],[0,1]],Rectangle:[[0,0],[1.7,0],[1.7,1],[0,1]],Rhombus:[[0,0],[1,0],[1.5,.866],[.5,.866]],Parallelogram:[[0,0],[1.6,0],[2.1,.9],[.5,.9]],Trapezium:[[0,0],[2,0],[1.5,1],[.4,1]],Kite:[[0,0],[.8,1.2],[0,1.6],[-.8,1.2]]}[t].map(([x,y])=>({x,y}));const p=fit(P,t==='Kite'?0:pick([0,0,8,-8]));let s=poly(p);const [a,b,c,d]=p;
+  if(t==='Square')s+=ticks(a,b,1)+ticks(b,c,1)+ticks(c,d,1)+ticks(d,a,1);
+  if(t==='Rectangle')s+=ticks(a,b,1)+ticks(c,d,1)+ticks(b,c,2)+ticks(d,a,2);
+  if(t==='Square'||t==='Rectangle')s+=p.map((v,i)=>between(v,p[(i+3)%4],p[(i+1)%4],22,null)).join('');
+  if(t==='Rhombus')s+=ticks(a,b,1)+ticks(b,c,1)+ticks(c,d,1)+ticks(d,a,1);
+  if(t==='Parallelogram')s+=arrows(a,b,1)+arrows(d,c,1)+arrows(a,d,2)+arrows(b,c,2);
+  if(t==='Trapezium')s+=arrows(a,b,1)+arrows(d,c,1);
+  if(t==='Kite')s+=ticks(a,b,1)+ticks(a,d,1)+ticks(b,c,2)+ticks(d,c,2);return s}
+function q_quad(){const t=pick(Object.keys(QUAD));return mc('What is this quadrilateral called?',t,shuffle(Object.keys(QUAD)),QUAD[t],drawQuad(t))}
+const FACTS=[
+ ['Angles on a straight line add up to…','180°',['90°','360°','270°'],'A straight line is half a turn: 180°.'],
+ ['Angles around a point add up to…','360°',['180°','90°','270°'],'A full turn is 360°.'],
+ ['The angles in a triangle add up to…','180°',['360°','90°','270°'],'Every triangle: 180°.'],
+ ['The angles in a quadrilateral add up to…','360°',['180°','540°','270°'],'A quadrilateral splits into two triangles: 2 × 180° = 360°.'],
+ ['Vertically opposite angles are…','equal',['add up to 180°','add up to 90°','add up to 360°'],'Where two straight lines cross, opposite angles are equal.'],
+ ['An isosceles triangle has…','two equal sides and two equal angles',['three equal sides','no equal sides','one right angle'],'Isosceles: two equal sides, and the two base angles are equal.'],
+ ['A scalene triangle has…','no equal sides',['two equal sides','three equal sides','a right angle'],'Scalene: all sides different, all angles different.'],
+ ['The angles in an equilateral triangle are…','60°, 60°, 60°','90°, 45°, 45°|30°, 60°, 90°|100°, 40°, 40°'.split('|'),'180° ÷ 3 = 60°.'],
+ ['The exterior angle of a triangle equals…','the sum of the two opposite interior angles',['the angle next to it','180°','the smallest angle'],'Exterior angle = sum of the two interior angles that are not next to it.'],
+ ['A regular polygon has…','all sides and all angles equal',['only equal sides','only equal angles','one right angle'],'Regular = every side equal AND every angle equal.'],
+ ['A corner of a shape is called a…','vertex',['edge','face','side'],'One corner = a vertex. Many corners = vertices.'],
+ ['An angle of 200° is…','reflex',['obtuse','acute','straight'],'Reflex: more than 180°.'],
+ ['An angle of 95° is…','obtuse',['acute','reflex','right'],'Obtuse: between 90° and 180°.']];
+function factQ(pool){const [q,a,w,e]=pool.pop()||pick(FACTS);return mc(q,a,shuffle(w.slice()),e)}
+
+// ---------- level 2: angle facts ----------
+const no90=a=>a.every(v=>Math.abs(v-90)>3&&Math.abs(v-180)>3);
+function q_line(){let p;do{p=Math.random()<0.55?[ri(25,155)]:[ri(30,85),ri(30,85)];p.push(180-p.reduce((s,v)=>s+v,0))}while(!no90(p)||Math.min(...p)<22);const xi=ri(0,p.length-1),V={x:200,y:195};let s=seg({x:25,y:195},{x:375,y:195}),c=0,m='';for(let i=0;i<p.length;i++){if(i)s+=seg(V,pol(V,c,135));m+=arc(V,c,p[i],36+i*4,i===xi?'x':deg(p[i]));c+=p[i]}const g=p.filter((v,i)=>i!==xi);return num('Find the angle <i>x</i>.',p[xi],`Angles on a straight line add up to 180°. x = 180 ${M} ${g.join(' '+M+' ')} = ${p[xi]}°`,s+m+dots([V]),'°')}
+function q_point(){let p;do{const k=pick([3,3,4]);p=[];for(let i=0;i<k-1;i++)p.push(k===3?ri(70,150):ri(50,120));p.push(360-p.reduce((s,v)=>s+v,0))}while(!no90(p)||Math.min(...p)<45||Math.max(...p)>175);const xi=ri(0,p.length-1),V={x:200,y:140};let c=ri(0,40),s='',m='';for(let i=0;i<p.length;i++){s+=seg(V,pol(V,c,118));m+=arc(V,c,p[i],34,i===xi?'x':deg(p[i]));c+=p[i]}const g=p.filter((v,i)=>i!==xi);return num('Find the angle <i>x</i>.',p[xi],`Angles around a point add up to 360°. x = 360 ${M} ${g.join(' '+M+' ')} = ${p[xi]}°`,s+m+dots([V]),'°')}
+function q_vert(){let t;do{t=ri(35,145)}while(!no90([t]));const a=ri(-15,15),V={x:200,y:140},opp=Math.random()<0.6;let s=seg(pol(V,a,150),pol(V,a+180,150))+seg(pol(V,a+t,135),pol(V,a+t+180,135));s+=arc(V,a,t,34,deg(t));s+=opp?arc(V,a+180,t,34,'x'):arc(V,a+t,180-t,34,'x');return num('Two straight lines cross. Find <i>x</i>.',opp?t:180-t,opp?`Vertically opposite angles are equal, so x = ${t}°`:`Angles on a straight line add up to 180°. x = 180 ${M} ${t} = ${180-t}°`,s+dots([V]),'°')}
+function q_tri(){let A,B,C;do{A=ri(35,85);B=ri(35,85);C=180-A-B}while(C<25||!no90([A,B,C]));const v=[A,B,C],xi=ri(0,2),p=fit(tri(A,B),pick([0,0,180,12,-12]));const l=v.map((a,i)=>i===xi?'x':deg(a));const g=v.filter((a,i)=>i!==xi);return num('Find the angle <i>x</i> in the triangle.',v[xi],`Angles in a triangle add up to 180°. x = 180 ${M} ${g.join(' '+M+' ')} = ${v[xi]}°`,poly(p)+between(p[0],p[1],p[2],32,l[0])+between(p[1],p[2],p[0],32,l[1])+between(p[2],p[0],p[1],32,l[2]),'°')}
+function q_iso(){const mode=Math.random()<0.5;let apex,base;if(mode){do{apex=ri(20,70)*2}while(!no90([apex]));base=(180-apex)/2}else{do{base=ri(35,75)}while(!no90([180-2*base]));apex=180-2*base}const p=fit(tri(base,base),0);let s=poly(p)+ticks(p[0],p[2],1)+ticks(p[1],p[2],1);if(mode){s+=between(p[2],p[0],p[1],30,deg(apex))+between(p[0],p[1],p[2],32,'x')}else{s+=between(p[0],p[1],p[2],32,deg(base))+between(p[2],p[0],p[1],30,'x')}return num('This triangle is isosceles. Find <i>x</i>.',mode?base:apex,mode?`The two base angles are equal. x = (180 ${M} ${apex}) ÷ 2 = ${base}°`:`Both base angles are ${base}°. x = 180 ${M} ${base} ${M} ${base} = ${apex}°`,s,'°')}
+function q_ext(){let A,C,B;do{A=ri(35,75);C=ri(35,80);B=180-A-C}while(B<30||!no90([A,B,C,A+C]));const t=tri(A,B),D={x:1.6,y:0};const p=fit([...t,D],0);const hard=Math.random()<0.4;let s=poly(p.slice(0,3))+seg(p[1],p[3]);s+=between(p[0],p[1],p[2],32,deg(A));s+=hard?between(p[2],p[0],p[1],30,'x')+between(p[1],p[3],p[2],32,deg(A+C)):between(p[2],p[0],p[1],30,deg(C))+between(p[1],p[3],p[2],32,'x');return num(hard?'Find the angle <i>x</i> inside the triangle.':'Find the exterior angle <i>x</i>.',hard?C:A+C,hard?`Exterior angle = sum of the two opposite interior angles. ${A+C} = ${A} + x, so x = ${A+C} ${M} ${A} = ${C}°`:`Exterior angle = sum of the two opposite interior angles. x = ${A} + ${C} = ${A+C}°`,s,'°')}
+function quadPts(A,B,C){for(let k=0;k<40;k++){const L2=0.6+Math.random()*0.6,P1={x:1,y:0},d1=180-B,P2={x:1+L2*Math.cos(d1*R),y:L2*Math.sin(d1*R)},d2=d1+180-C,u={x:Math.cos(d2*R),y:Math.sin(d2*R)},w={x:Math.cos(A*R),y:Math.sin(A*R)},det=-u.x*w.y+w.x*u.y;if(Math.abs(det)<1e-6)continue;const t=(P2.x*w.y-w.x*P2.y)/det,s=(-u.x*P2.y+P2.x*u.y)/det;if(t>0.35&&s>0.35&&t<2.2&&s<2.2)return[{x:0,y:0},P1,P2,{x:s*w.x,y:s*w.y}]}return null}
+function q_quadx(){let v,P;do{v=[ri(65,125),ri(65,125),ri(65,125)];v.push(360-v[0]-v[1]-v[2]);P=(v[3]>=60&&v[3]<=135&&no90(v))?quadPts(v[0],v[1],v[2]):null}while(!P);const p=fit(P,pick([0,0,180])),xi=ri(0,3);let s=poly(p);for(let i=0;i<4;i++)s+=between(p[i],p[(i+3)%4],p[(i+1)%4],30,i===xi?'x':deg(v[i]));const g=v.filter((a,i)=>i!==xi);return num('Find the angle <i>x</i> in the quadrilateral.',v[xi],`Angles in a quadrilateral add up to 360°. x = 360 ${M} ${g.join(' '+M+' ')} = ${v[xi]}°`,s,'°')}
+
+// ---------- level 3: parallel lines ----------
+const PSTART=t=>[0,t,180,180+t],PSW=t=>[t,180-t,t,180-t];
+function pDraw(t,marks){const y1=88,y2=200,dx=(y2-y1)/Math.tan(t*R),B={x:200-dx/2,y:y2},T={x:200+dx/2,y:y1};let s=seg({x:18,y:y1},{x:382,y:y1},'pl')+seg({x:18,y:y2},{x:382,y:y2},'pl')+arrows({x:40,y:y1},{x:80,y:y1},1)+arrows({x:40,y:y2},{x:80,y:y2},1)+seg(pol(B,t+180,60),pol(T,t,60));for(const m of marks){const V=m.top?T:B;s+=arc(V,PSTART(t)[m.k],PSW(t)[m.k],m.r||24,m.l,m.b)}return s+dots([T,B])}
+const PAIR={Corresponding:'Same position at each crossing (an F shape). Corresponding angles are equal.',Alternate:'Between the parallel lines, on opposite sides of the line that crosses them (a Z shape). Alternate angles are equal.','Co-interior':'Between the parallel lines, on the same side (a C shape). Co-interior angles add up to 180°.','Vertically opposite':'Opposite each other where two lines cross (an X shape). They are equal.'};
+function pairPos(type){if(type==='Corresponding'){const k=ri(0,3);return[{top:true,k},{top:false,k}]}if(type==='Alternate'){const[a,b]=pick([[2,0],[3,1]]);return[{top:true,k:a},{top:false,k:b}]}if(type==='Co-interior'){const[a,b]=pick([[2,1],[3,0]]);return[{top:true,k:a},{top:false,k:b}]}if(type==='Vertically opposite'){const k=ri(0,3),top=Math.random()<0.5;return[{top,k},{top,k:(k+2)%4}]}const k=ri(0,3),top=Math.random()<0.5;return[{top,k},{top,k:(k+1)%4}]}
+const pt=()=>pick([ri(50,75),ri(105,130)]);
+function q_pname(){const t=pt(),type=pick(Object.keys(PAIR)),[m1,m2]=shuffle(pairPos(type));return mc('What is the name for the pair of angles <i>a</i> and <i>b</i>?',type,Object.keys(PAIR),PAIR[type],pDraw(t,[{...m1,l:'a'},{...m2,l:'b',b:1}]),true)}
+function q_pfind(type){const t=pt();type=type||pick([...Object.keys(PAIR),'Straight line']);const[m1,m2]=shuffle(pairPos(type));const v1=PSW(t)[m1.k],v2=PSW(t)[m2.k];const e=type==='Straight line'?`They are on a straight line, so they add up to 180°. x = 180 ${M} ${v1} = ${v2}°`:type==='Co-interior'?`Co-interior angles add up to 180°. x = 180 ${M} ${v1} = ${v2}°`:`${type} angles are equal, so x = ${v2}°`;return num('The purple lines are parallel. Find <i>x</i>.',v2,e,pDraw(t,[{...m1,l:deg(v1)},{...m2,l:'x',b:1}]),'°')}
+const PFACTS=[['Corresponding angles are…','equal',['add up to 180°','add up to 90°','add up to 360°'],'F shape: equal.'],['Alternate angles are…','equal',['add up to 180°','add up to 90°','different'],'Z shape: equal.'],['Co-interior angles…','add up to 180°',['are equal','add up to 360°','add up to 90°'],'C shape: add up to 180°.'],['Arrows on two lines tell you the lines are…','parallel',['equal','perpendicular','the same length'],'Matching arrows = parallel lines.']];
+
+// ---------- level 4: number ----------
+function q_pow(){const b=pick([2,3,4,5,10]),e={2:ri(3,6),3:ri(2,4),4:ri(2,3),5:ri(2,3),10:ri(2,5)}[b];return num(`Work out ${b}<sup>${e}</sup>`,b**e,`${b}<sup>${e}</sup> = ${Array(e).fill(b).join(' × ')} = ${fmtN(b**e)}`)}
+function q_root(){if(Math.random()<0.65){const n=ri(4,15);return num(`Work out √${n*n}`,n,`${n} × ${n} = ${n*n}, so √${n*n} = ${n}`)}const n=ri(2,6);return num(`Work out ∛${n**3}`,n,`${n} × ${n} × ${n} = ${n**3}, so ∛${n**3} = ${n}`)}
+function q_law(){const a=pick(['a','x','y','m']),t=pick(['mul','div','pow']);let m=ri(2,8),n=ri(2,6);if(t==='div'&&m<=n)m=n+ri(1,4);const P=(e)=>`${a}<sup>${e}</sup>`;if(t==='mul')return num(`Simplify ${P(m)} × ${P(n)} = ${a}<sup>?</sup>`,m+n,`Multiply: add the powers. ${m} + ${n} = ${m+n}`);if(t==='div')return num(`Simplify ${P(m)} ÷ ${P(n)} = ${a}<sup>?</sup>`,m-n,`Divide: subtract the powers. ${m} ${M} ${n} = ${m-n}`);m=ri(2,5);n=ri(2,4);return num(`Simplify (${P(m)})<sup>${n}</sup> = ${a}<sup>?</sup>`,m*n,`Power of a power: multiply the powers. ${m} × ${n} = ${m*n}`)}
+function q_zero(){const b=ri(2,25);return mc(`What is ${b}<sup>0</sup>?`,'1',['0',String(b),M+b],'Anything (except 0) to the power 0 is 1.')}
+function q_neg(){const b=pick([2,3,4,5,10]),e=b===10?ri(1,3):b===2?ri(1,4):ri(1,3),v=b**e;return mc(`Write ${b}<sup>${M}${e}</sup> as a fraction.`,fr(1,v),[M+v,fr(1,b*e),M+b*e,fr(M+'1',v)],`A negative power means “1 over”: ${b}<sup>${M}${e}</sup> = 1 ÷ ${b}<sup>${e}</sup> = ${fr(1,v)}`)}
+function roundInt(N,p){const q=Math.floor(N/p),r=N%p;return(r*2>=p?q+1:q)}
+function q_round(){if(Math.random()<0.5){const p=pick([10,100,1000]),N=ri(1000,99999);const r=roundInt(N,p)*p;return num(`Round ${fmtN(N)} to the nearest ${fmtN(p)}.`,r,`Look at the digit after the ${fmtN(p)}s place: 5 or more rounds up, 4 or less stays. ${fmtN(N)} → ${fmtN(r)}`)}const k=pick([1,2]),d=k+ri(1,2);let N;do{N=ri(10**d,99*10**d)}while(N%10===0);const _=0,r=roundInt(N,10**(d-k))/10**k;return num(`Round ${(N/10**d).toFixed(d)} to ${k} decimal place${k>1?'s':''}.`,r,`Keep ${k} digit${k>1?'s':''} after the point and look at the next digit: 5 or more rounds up. Answer: ${r.toFixed(k)}`)}
+function sfGen(small){const m=ri(11,99),a=m%10?(m/10).toFixed(1):String(m/10),n=small?-ri(2,5):ri(3,7);return{a,n,m,v:Number(a+'e'+n)}}
+const SF=(a,n)=>`${a} × 10<sup>${String(n).replace('-',M)}</sup>`;
+function q_sfw(small){const{a,n,m,v}=sfGen(small);return mc(`Write ${fmtN(v)} in standard form.`,SF(a,n),[SF(a,n+1),SF(m%10?m:m/10*10,n-1),SF(a,-n),SF(a,n-1)],`Standard form is A × 10<sup>n</sup> with A between 1 and 10. Move the point ${Math.abs(n)} place${Math.abs(n)>1?'s':''}: ${SF(a,n)}`)}
+function q_sfo(small){const{a,n,v}=sfGen(small);return num(`Write ${SF(a,n)} as an ordinary number.`,v,`Move the decimal point ${Math.abs(n)} place${Math.abs(n)>1?'s':''} to the ${n>0?'right':'left'}: ${fmtN(v)}`)}
+
+// ---------- level 5: algebra ----------
+function ex(terms){let s='';terms.forEach(([c,v])=>{if(!c)return;const a=Math.abs(c),body=(a===1&&v?'':a)+v;s+=s?(c<0?` ${M} `:' + ')+body:(c<0?M:'')+body});return s||'0'}
+const L=()=>pick(['a','b','x','y','p','m']);
+function q_like(){const v=L();let c=[ri(2,9),ri(2,9),-ri(1,6)];if(Math.random()<0.5)c=[ri(3,9),-ri(1,5),ri(1,6)];const t=c[0]+c[1]+c[2];return mc(`Simplify ${ex(c.map(k=>[k,v]))}`,ex([[t,v]]),[ex([[c[0]+Math.abs(c[1])+Math.abs(c[2]),v]]),ex([[t,v+'²']]),ex([[t+2,v]]),ex([[t-2,v]])],`Collect like terms: ${c.join(' + ').replace(/\+ -/g,M+' ').replace(/^-/,M)} = ${t}, so ${ex([[t,v]])}`)}
+function q_two(){const[a,b]=pick([['x','y'],['a','b'],['m','n']]),p=ri(2,7),q=ri(2,7),r=pick([ri(1,5),-ri(1,4)]),s=-ri(1,q+3);const A=p+r,B=q+s;return mc(`Simplify ${ex([[p,a],[q,b],[r,a],[s,b]])}`,ex([[A,a],[B,b]]),[ex([[A,a],[q-s,b]]),ex([[p-r,a],[B,b]]),ex([[A+B,a+b]]),ex([[A,b],[B,a]])],`Collect the ${a} terms (${p} ${r<0?M:'+'} ${Math.abs(r)} = ${A}) and the ${b} terms (${q} ${M} ${Math.abs(s)} = ${B}) separately.`)}
+function q_mul(){const a=ri(2,6),b=ri(2,6),v=L(),same=Math.random()<0.5,w=same?v:pick(['x','y','b','c'].filter(k=>k!==v));const c=a*b,res=same?`${c}${v}²`:`${c}${v}${w}`;return mc(`Simplify ${a}${v} × ${b}${w}`,res,[same?`${c}${v}`:`${a+b}${v}${w}`,same?`${a+b}${v}²`:`${c}${v} + ${w}`,`${a}${b}${v}${w}`,same?`${a+b}${v}`:`${c}${v}`],`Multiply the numbers (${a} × ${b} = ${c}) and then the letters${same?` (${v} × ${v} = ${v}²)`:''}.`)}
+function q_exp1(neg){const v=L(),k=neg?-ri(2,6):ri(2,7),c=pick([ri(1,9),-ri(1,9)]);const br=`${k<0?M+Math.abs(k):k}(${ex([[1,v],[c,'']])})`;return mc(`Expand ${br}`,ex([[k,v],[k*c,'']]),[ex([[k,v],[c,'']]),ex([[k,v],[-k*c,'']]),ex([[1,v],[k*c,'']]),ex([[-k,v],[k*c,'']])],`Multiply everything inside by ${k<0?M+Math.abs(k):k}: ${k<0?M+Math.abs(k):k} × ${v} = ${ex([[k,v]])} and ${k<0?M+Math.abs(k):k} × ${c<0?'('+M+Math.abs(c)+')':c} = ${ex([[k*c,'']])}.`)}
+function q_expx(){const v=pick(['x','a','y']),c=pick([ri(2,9),-ri(2,9)]);return mc(`Expand ${v}(${ex([[1,v],[c,'']])})`,ex([[1,v+'²'],[c,v]]),[ex([[1,v+'²'],[c,'']]),ex([[2,v],[c,'']]),ex([[1,v+'²'],[-c,v]]),ex([[c+1,v]])],`${v} × ${v} = ${v}² and ${v} × ${c<0?'('+M+Math.abs(c)+')':c} = ${ex([[c,v]])}.`)}
+function q_es(minus){const v=pick(['x','a','y']),a=ri(2,6),b=ri(1,7),c=ri(2,5),d=pick([ri(1,6),-ri(1,6)]),C=minus?-c:c;const X=a+C,K=a*b+C*d;const e=`${a}(${ex([[1,v],[b,'']])}) ${minus?M:'+'} ${c}(${ex([[1,v],[d,'']])})`;return mc(`Expand and simplify ${e}`,ex([[X,v],[K,'']]),[ex([[X,v],[a*b-C*d,'']]),ex([[X,v],[b+d,'']]),ex([[a+c,v],[a*b+c*d,'']]),ex([[X,v],[K+2,'']])],`Expand each bracket: ${ex([[a,v],[a*b,'']])} and ${ex([[C,v],[C*d,'']])}. Then collect: ${ex([[X,v],[K,'']])}.`,null,true)}
+
+// ---------- angle equations ----------
+const X='<i>x</i>';
+const ix=s=>s.replace(/([0-9 ]|^|\()x(?![a-z])/g,'$1<i>x</i>').replace(/x²/g,'<i>x</i>²');
+function eqSteps(rule,parts,total){// parts: [[coef,const],...]
+  const K=parts.reduce((s,p)=>s+p[0],0),C=parts.reduce((s,p)=>s+p[1],0),x=(total-C)/K;
+  const shown=parts.map((p,i)=>{const e=ex([[p[0],'x'],[p[1],'']]);return parts.length>1&&p[1]?`(${e})`:e}).join(' + ');
+  const st=[];if(rule)st.push(rule);st.push(`<b>${ix(shown)} = ${total}</b>`);
+  if(parts.length>1)st.push(`Collect like terms: <span class="eq">${ix(ex([[K,'x'],[C,'']]))} = ${total}</span>`);
+  if(C)st.push(`${C>0?'Subtract '+C+' from':'Add '+(-C)+' to'} both sides: <span class="eq">${ix(ex([[K,'x']]))} = ${total-C}</span>`);
+  if(K!==1)st.push(`Divide both sides by ${K}: <b class="eq">${X} = ${x}</b>`);else st.push(`<b>${X} = ${x}</b>`);
+  return{x,st}}
+const angs=(parts,x)=>parts.map(p=>p[0]*x+p[1]);
+const lab=p=>ex([[p[0],'x'],[p[1],'']]);
+function e_div(){const K=pick([2,3,4,5,6,9,10]),T=pick([180,180,360]);const{x,st}=eqSteps('',[[K,0]],T);return num(`Solve ${ix(K+'x')} = ${T}`,x,st.join('<br>')+`<br>Check: ${K} × ${x} = ${T} ✓`)}
+function e_add(){const x=ri(4,30)*5,a=ri(2,12)*5,minus=Math.random()<0.35;const T=minus?x-a:x+a;if(minus&&T<=0)return e_add();return num(`Solve ${X} ${minus?M:'+'} ${a} = ${T}`,x,`${minus?'Add '+a+' to':'Subtract '+a+' from'} both sides: <b>${X} = ${T} ${minus?'+':M} ${a} = ${x}</b><br>Check: ${x} ${minus?M:'+'} ${a} = ${T} ✓`)}
+function e_two(){let K,x,c;do{K=ri(2,5);x=ri(4,40)*(K>3?1:2);c=180-K*x}while(c<5||c>80||c%5);const{st}=eqSteps('',[[K,c]],180);return num(`Solve ${ix(ex([[K,'x'],[c,'']]))} = 180`,x,st.join('<br>'))}
+function e_collect(){let a,b,c,d,x,T;do{a=ri(1,3);b=ri(1,2);c=ri(1,6)*5;d=pick([0,ri(1,4)*5,-ri(1,3)*5]);x=ri(10,50);T=(a+b)*x+c+d}while(T<60||T>360);const s=`${ix(ex([[a,'x'],[c,'']]))} + ${ix(ex([[b,'x'],[d,'']]))}`;const{st}=eqSteps('',[[a,c],[b,d]],T);st[0]=`<b>${s} = ${T}</b>`;return num(`Solve ${s} = ${T}`,x,st.join('<br>'))}
+function e_line(){let p,x;do{p=pick([[[1,0],[2,0]],[[1,0],[3,0]],[[1,0],[1,0]],[[2,0],[3,0]],[[1,ri(1,6)*5],[2,0]],[[1,0],[1,ri(2,8)*5]],[[2,ri(1,4)*5],[1,0]]]).map(q=>q.slice());const K=p[0][0]+p[1][0],C=p[0][1]+p[1][1];x=(180-C)/K}while(!Number.isInteger(x)||!no90(angs(p,x)));const v=angs(p,x),V={x:200,y:195};let s=seg({x:25,y:195},{x:375,y:195})+seg(V,pol(V,v[0],135))+arc(V,0,v[0],38,lab(p[0]))+arc(V,v[0],v[1],44,lab(p[1]))+dots([V]);const{st}=eqSteps('Angles on a straight line add up to 180°.',p,180);return num('Find <i>x</i>.',x,st.join('<br>')+`<br>The angles are ${v.map(deg).join(' and ')}. Check: ${v.join(' + ')} = 180 ✓`,s)}
+function triFig(v,p,ticksOn){const P=fit(tri(v[0],v[1]),0);let s=poly(P);if(ticksOn)s+=ticks(P[0],P[2],1)+ticks(P[1],P[2],1);return s+between(P[0],P[1],P[2],32,p[0]?lab(p[0]):null)+between(P[1],P[2],P[0],32,p[1]?lab(p[1]):null)+between(P[2],P[0],P[1],30,lab(p[2]))}
+function triType(v){const t=v.some(a=>a===90)?'right-angled':v.some(a=>a>90)?'obtuse-angled':'acute-angled';const s=v[0]===v[1]&&v[1]===v[2]?'equilateral':v[0]===v[1]||v[1]===v[2]||v[0]===v[2]?'isosceles':'scalene';return s+' and '+t}
+function e_tri1(){const c=pick([[1,2,3],[1,1,2],[2,3,4],[1,2,6],[1,4,4],[2,3,5],[1,3,5],[3,4,5]]);const p=shuffle(c.map(k=>[k,0])),x=180/(c[0]+c[1]+c[2]),v=angs(p,x);if(!no90(v)&&Math.random()<0.7)return e_tri1();const{st}=eqSteps('Angles in a triangle add up to 180°.',p,180);return num('Find <i>x</i>.',x,st.join('<br>')+`<br>The angles are ${v.map(deg).join(', ')}. Check: ${v.join(' + ')} = 180 ✓`,triFig(v,p))}
+function e_tri2(){let p,x,v;do{x=ri(8,30);p=[[ri(1,4),0],[ri(1,4),pick([5,10,15,20,-5,-10])],[ri(1,4),0]];const r=180-(p[0][0]+p[1][0]+p[2][0])*x-p[1][1];p[2][1]=r;v=angs(p,x)}while(Math.abs(p[2][1])>40||p[2][1]%5||Math.min(...v)<20||!no90(v));p=shuffle(p);v=angs(p,x);const{st}=eqSteps('Angles in a triangle add up to 180°.',p,180);return num(`A triangle has angles ${p.map(q=>ix(lab(q))).join(', ')}. Find <i>x</i>.`,x,st.join('<br>')+`<br>The angles are ${v.map(deg).join(', ')}, so the triangle is ${triType(v)}.`,triFig(v,p))}
+function e_iso(){let k,c,x;do{k=ri(1,4);c=ri(1,8)*5;x=(180-2*c)/(k+2)}while(!Number.isInteger(x)||x<8||!no90([k*x,x+c]));const p=[[1,c],[1,c],[k,0]],v=angs(p,x);const{st}=eqSteps('Angles in a triangle add up to 180°. Both base angles are '+ix(lab(p[0]))+'.',[[k,0],[2,2*c]],180);st[1]=`<b>${ix(lab(p[2]))} + (${ix(lab(p[0]))}) + (${ix(lab(p[0]))}) = 180</b>`;return num(`An isosceles triangle has a top angle of ${ix(lab(p[2]))} and base angles of ${ix(lab(p[0]))}. Find <i>x</i>.`,x,st.join('<br>')+`<br>The angles are ${deg(v[2])}, ${deg(v[0])}, ${deg(v[0])}. Check: ${v[2]} + ${v[0]} + ${v[0]} = 180 ✓`,triFig(v,[p[0],p[1],p[2]],true))}
+function e_ext(){let A,C,d,eq=Math.random()<0.5;do{A=ri(25,75);d=eq?0:ri(1,6)*5;C=A+d}while(180-A-C<25||!no90([A,C,180-A-C,A+C]));const E=A+C,x=A,t=tri(A,180-A-C),P=fit([...t,{x:1.6,y:0}],0);const pa=[1,0],pc=[1,d];let s=poly(P.slice(0,3))+seg(P[1],P[3])+between(P[0],P[1],P[2],32,lab(pa))+between(P[2],P[0],P[1],30,lab(pc))+between(P[1],P[3],P[2],32,deg(E));const{st}=eqSteps('Exterior angle = sum of the two opposite interior angles.',[pa,pc],E);return num(eq?`The exterior angle is ${E}°. The two opposite interior angles are equal. Find <i>x</i>.`:'Find <i>x</i>.',x,st.join('<br>')+`<br>The two angles are ${deg(A)} and ${deg(C)}. Check: ${A} + ${C} = ${E} ✓`,s)}
+function e_point(){let p,x,v;do{p=shuffle([[1,0],[2,0],[3,0],[pick([1,2,3,4]),pick([0,10,20,30])]].slice(0,pick([3,4])));const K=p.reduce((s,q)=>s+q[0],0),C=p.reduce((s,q)=>s+q[1],0);x=(360-C)/K;v=Number.isInteger(x)?angs(p,x):[0]}while(!Number.isInteger(x)||Math.min(...v)<35||Math.max(...v)>175||!no90(v));const V={x:200,y:140};let c=ri(0,40),s='',m='';p.forEach((q,i)=>{s+=seg(V,pol(V,c,118));m+=arc(V,c,v[i],34,lab(q));c+=v[i]});const{st}=eqSteps('Angles around a point add up to 360°.',p,360);return num('Find <i>x</i>.',x,st.join('<br>')+`<br>Check: ${v.join(' + ')} = 360 ✓`,s+m+dots([V]))}
+
+// ---------- word cards ----------
+const CARDS=[
+ ...Object.keys(TRI_SIDES).map(t=>({t:t+' triangle',d:TRI_SIDES[t],s:()=>drawTriSides(t)})),
+ ...Object.keys(TRI_ANG).map(t=>({t:t+' triangle',d:TRI_ANG[t],s:()=>drawTriAng(t)})),
+ ...Object.keys(ANG).map(t=>({t:t+' angle',d:'An angle '+ANG[t]+'.',s:()=>drawAngle(t)})),
+ ...[5,6,7,8,9,10].map(n=>({t:PNAME[n],d:`A polygon with ${n} sides.`,s:()=>drawPoly(n,false)})),
+ ...Object.keys(QUAD).map(t=>({t,d:QUAD[t],s:()=>drawQuad(t)})),
+ {t:'Vertex',d:'A corner of a shape. Plural: vertices.',s:()=>{const p=fit(tri(60,70),0);return poly(p)+`<circle cx="${f(p[2].x)}" cy="${f(p[2].y)}" r="11" fill="none" stroke="var(--co)" stroke-width="3"/>`+dots(p)}},
+ {t:'Vertically opposite angles',d:'Where two lines cross, opposite angles are equal.',s:()=>{const V={x:200,y:140};return seg(pol(V,15,150),pol(V,195,150))+seg(pol(V,70,135),pol(V,250,135))+arc(V,15,55,34,'a')+arc(V,195,55,34,'a')}},
+ {t:'Exterior angle',d:'Made by extending one side of a shape. It equals the sum of the two opposite interior angles.',s:()=>{const p=fit([...tri(55,70),{x:1.6,y:0}],0);return poly(p.slice(0,3))+seg(p[1],p[3])+between(p[1],p[3],p[2],32,'x')}},
+ {t:'Parallel lines',d:'Lines that never meet. Shown with matching arrows.',s:()=>pDraw(62,[])},
+ ...Object.keys(PAIR).filter(k=>k!=='Vertically opposite').map(k=>({t:k+' angles',d:PAIR[k],s:()=>{const[m1,m2]=pairPos(k);return pDraw(65,[{...m1,l:'a'},{...m2,l:'b',b:1}])}}))];
+
+// ---------- levels ----------
+const IC={
+ 1:`<svg viewBox="0 0 48 48"><polygon points="24,6 43,40 5,40" fill="var(--vi)" stroke="var(--ink)" stroke-width="3" stroke-linejoin="round"/></svg>`,
+ 2:`<svg viewBox="0 0 48 48"><path d="M6 40H44M6 40L36 10" stroke="var(--ink)" stroke-width="3.5" fill="none" stroke-linecap="round"/><path d="M6 40L22 40A16 16 0 0 0 17.3 28.7Z" fill="var(--vi)"/></svg>`,
+ 3:`<svg viewBox="0 0 48 48"><path d="M4 16H44M4 34H44" stroke="var(--vi)" stroke-width="4" stroke-linecap="round"/><path d="M14 44L34 4" stroke="var(--ink)" stroke-width="3.5" stroke-linecap="round"/></svg>`,
+ 4:`<svg viewBox="0 0 48 48"><text x="20" y="30" style="font:800 26px Nunito;fill:var(--ink);stroke:none">10</text><text x="38" y="14" style="font:800 16px Nunito;fill:var(--vi);stroke:none">n</text></svg>`,
+ 5:`<svg viewBox="0 0 48 48"><text x="24" y="26" style="font:800 14px Nunito;fill:var(--ink);stroke:none">2(<tspan fill="var(--vi)">x</tspan>+3)</text></svg>`,
+ 7:`<svg viewBox="0 0 48 48"><polygon points="8,40 40,40 26,8" fill="none" stroke="var(--ink)" stroke-width="3" stroke-linejoin="round"/><text x="24" y="32" style="font:800 15px Nunito;fill:var(--vi);stroke:none">x=?</text></svg>`,
+ 6:`<svg viewBox="0 0 48 48"><path d="M6 36L10 14L18 24L24 8L30 24L38 14L42 36Z" fill="var(--sun)" stroke="var(--ink)" stroke-width="3" stroke-linejoin="round"/></svg>`};
+const LV=[
+ {id:1,name:'Shape words',sub:'Triangles, polygons, quadrilaterals, angle types',rules:['Triangles by sides: <b>equilateral</b> (3 equal), <b>isosceles</b> (2 equal), <b>scalene</b> (none equal).','Triangles by angles: <b>acute-angled</b>, <b>right-angled</b>, <b>obtuse-angled</b>.','Angles: <b>acute</b> &lt; 90°, <b>right</b> = 90°, <b>obtuse</b> 90°–180°, <b>straight</b> = 180°, <b>reflex</b> &gt; 180°.','Polygons: 5 pentagon, 6 hexagon, 7 heptagon, 8 octagon, 9 nonagon, 10 decagon.','Same tick marks = equal sides. Same arrows = parallel sides.'],
+  gen(){const pool=shuffle(FACTS.slice());return[factQ(pool),q_triSides(),q_poly(),q_angle(),q_triSides(),q_triAng(),q_quad(),q_poly(),q_triAng(),q_quad(),q_angle(),factQ(pool)]}},
+ {id:2,name:'Angle facts',sub:'Lines, points, triangles, isosceles, exterior angle',rules:['Straight line: 180°. Around a point: 360°.','Vertically opposite angles are equal.','Triangle: 180°. Quadrilateral: 360°.','Isosceles: the two base angles are equal.','Exterior angle = sum of the two opposite interior angles.'],
+  gen:()=>[q_line(),q_line(),q_point(),q_vert(),q_vert(),q_tri(),q_tri(),q_iso(),q_iso(),q_ext(),q_quadx(),pick([q_ext,q_iso,q_quadx])()]},
+ {id:7,name:'Angle equations',sub:'Write the angle rule as an equation and solve it',tag:'New',rules:['Write the rule as an equation: triangle = 180, straight line = 180, around a point = 360.','Collect like terms: 2<i>x</i> + 3<i>x</i> = 5<i>x</i>, and 10 − 10 = 0.','Undo + or − on both sides: 5<i>x</i> + 20 = 180 → 5<i>x</i> = 160.','Divide both sides by the number in front of <i>x</i>: 5<i>x</i> = 160 → <i>x</i> = 32.','Then put <i>x</i> back in to find each angle, and check the total.'],
+  gen:()=>[e_div(),e_div(),e_add(),e_two(),e_collect(),e_line(),e_tri1(),e_point(),e_iso(),e_ext(),e_tri2(),e_tri2()]},
+ {id:3,name:'Parallel lines',sub:'Corresponding, alternate, co-interior',tag:'New',rules:['<b>Corresponding</b> angles are equal (F shape).','<b>Alternate</b> angles are equal (Z shape).','<b>Co-interior</b> angles add up to 180° (C shape).','Vertically opposite angles are equal; angles on a line add to 180°.'],
+  gen(){const pf=shuffle(PFACTS.slice());return[factQ(pf),q_pname(),q_pname(),q_pfind('Corresponding'),q_pfind('Alternate'),factQ(pf),q_pname(),q_pfind('Co-interior'),q_pname(),q_pfind(),q_pfind(),q_pfind()]}},
+ {id:4,name:'Powers & standard form',sub:'Powers, roots, index laws, rounding',rules:['a<sup>m</sup> × a<sup>n</sup> = a<sup>m+n</sup>, a<sup>m</sup> ÷ a<sup>n</sup> = a<sup>m−n</sup>, (a<sup>m</sup>)<sup>n</sup> = a<sup>mn</sup>.','a<sup>0</sup> = 1 and a<sup>−n</sup> = 1 ÷ a<sup>n</sup>.','Standard form: A × 10<sup>n</sup>, with 1 ≤ A &lt; 10.','Rounding: look at the next digit. 5 or more, round up.'],
+  gen:()=>[q_pow(),q_root(),q_law(),q_law(),q_zero(),q_round(),q_round(),q_sfw(false),q_sfo(false),q_neg(),q_sfw(true),q_sfo(true)]},
+ {id:5,name:'Brackets',sub:'Like terms, expanding, simplifying',rules:['Like terms have the same letter: 3a + 2a = 5a, but 3a + 2b stays.','Expand: multiply every term inside the bracket. 3(x + 4) = 3x + 12.','A minus outside changes both signs: −2(x − 5) = −2x + 10.','x × x = x².'],
+  gen:()=>[q_like(),q_like(),q_two(),q_mul(),q_exp1(),q_exp1(),q_exp1(true),q_expx(),q_es(false),q_es(true)]},
+ {id:6,name:'Boss level',sub:'A mix of everything. 3 hearts.',boss:true,rules:['12 questions from every level.','A wrong answer costs a heart. Lose all 3 and the boss wins.','Keep all 3 hearts for 3 stars.'],
+  gen:()=>shuffle([q_triSides,q_poly,q_quad,q_angle,q_line,q_tri,q_iso,q_ext,()=>q_pfind(),q_pname,e_tri2,e_iso,q_law,q_round,()=>q_sfw(false),q_neg,()=>q_exp1(),q_es,q_vert,q_point]).slice(0,12).map(g=>g())}];
+
+// ---------- state ----------
+const KEY='maths-quest-v1';
+let P={stars:{},open:false,known:{}};
+let S=null,F=null;
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(P))}catch(e){}};
+const app=document.getElementById('app');
+const total=()=>Object.values(P.stars).reduce((a,b)=>a+b,0);
+const starRow=n=>'<i>★</i>'.repeat(n)+'<span>★</span>'.repeat(3-n);
+const byId=id=>LV.find(l=>l.id===id),pos=l=>LV.indexOf(l)+1;
+const unlocked=l=>{const i=LV.indexOf(l);return P.open||i===0||(l.boss?LV.filter(x=>!x.boss).every(x=>(P.stars[x.id]||0)>=1):(P.stars[LV[i-1].id]||0)>=1)};
+
+function home(){S=null;F=null;const kn=Object.keys(P.known).length;app.innerHTML=`<div class="top"><div><h1>Maths quest</h1><p class="lead">Everything we have covered so far, level by level.</p></div><span class="pill"><b>★</b>${total()}/${LV.length*3}</span></div>
+<button class="card learn" id="cards">${IC[1].replace('var(--vi)','#fff')}<div><h3>Word cards</h3><p>Learn the words: see a picture, guess the name, flip. ${kn}/${CARDS.length} known.</p></div><span class="go">Learn</span></button>
+<div class="map">${LV.map(l=>{const u=unlocked(l);return`<button class="card lv" data-l="${l.id}" ${u?'':'disabled'}>${l.tag?`<span class="tag">${l.tag}</span>`:''}<span class="ic">${IC[l.id]}</span><div><h3>${pos(l)}. ${l.name}</h3><small>${u?l.sub:'Get 1 star on level '+(l.boss?'1–'+(LV.length-1):pos(l)-1)+' to open'}</small></div><span class="st">${starRow(P.stars[l.id]||0)}</span></button>`}).join('')}</div>
+<div class="foot"><button class="link" id="openall">${P.open?'Lock levels again':'Teacher: open all levels'}</button></div>`}
+
+function intro(id){const l=byId(id);app.innerHTML=`<div class="bar"><button class="back" data-a="home" aria-label="Back">‹</button></div><div class="card intro"><h2>${pos(l)}. ${l.name}</h2><p class="lead">Remember:</p><ul>${l.rules.map(r=>`<li>${r}</li>`).join('')}</ul><div class="row"><button class="btn" data-a="start" data-l="${id}">Start</button>${[1,2,3].includes(id)?'<button class="btn alt" data-a="cards">Word cards</button>':''}</div></div>`}
+
+function start(id){const l=byId(id);S={l:id,qs:l.gen(),i:0,ok:0,score:0,streak:0,wrong:[],hearts:l.boss?3:null,done:false};show()}
+function show(){const q=S.qs[S.i],n=S.qs.length;S.done=false;app.innerHTML=`<div class="bar"><button class="back" data-a="home" aria-label="Back to map">‹</button><div class="prog"><i style="width:${100*S.i/n}%"></i></div>${S.hearts!=null?`<span class="hearts">${'♥'.repeat(S.hearts)}${'♡'.repeat(3-S.hearts)}</span>`:`<span class="pill"><b>★</b>${S.score}</span>`}</div>
+<div class="card q"><div class="qn">Question ${S.i+1} of ${n}</div><p class="qt">${q.prompt}</p>${q.svg?`<div class="fig">${svgW(q.svg)}</div>`:''}<div id="ans">${q.kind==='mc'?`<div class="opts${q.long?' long':''}">${q.options.map((o,i)=>`<button class="opt" data-o="${i}">${o}</button>`).join('')}</div>`:`<form class="numf" id="numf"><input id="num" inputmode="decimal" autocomplete="off" enterkeyhint="done" placeholder="Your answer" aria-label="Your answer">${q.unit?`<span class="unit">${q.unit}</span>`:''}<button class="btn">Check</button></form>`}</div><div id="fb"></div></div>`;
+ if(q.kind==='num'&&matchMedia('(hover:hover)').matches)document.getElementById('num').focus()}
+function parse(s){s=s.replace(/\s/g,'').replace(/[−–]/g,'-').replace(/[°x=]/gi,'');if(/^-?\d{1,3}(,\d{3})+(\.\d+)?$/.test(s))s=s.replace(/,/g,'');else s=s.replace(',','.');return s===''?NaN:Number(s)}
+function answer(good){const q=S.qs[S.i];S.done=true;if(good){S.ok++;S.streak++;const pts=10+(S.streak>=3?5:0);S.score+=pts;const p=document.createElement('div');p.className='pop';p.textContent='+'+pts;document.body.appendChild(p);setTimeout(()=>p.remove(),950)}else{S.streak=0;S.wrong.push(q);if(S.hearts!=null)S.hearts--}
+ const last=S.i===S.qs.length-1||S.hearts===0;document.getElementById('fb').innerHTML=`<div class="fb ${good?'good':'bad'}"><h3>${good?pick(['Correct!','Yes!','Nice one!','Spot on!'])+(S.streak>=3?` ${S.streak} in a row`:''):'Not quite. Answer: '+q.show}</h3><p>${q.explain}</p><button class="btn" data-a="next">${last?'See result':'Next'}</button></div>`;
+ const b=document.querySelector('[data-a=next]');b.focus({preventScroll:true});b.scrollIntoView({block:'nearest',behavior:'smooth'})}
+function end(){const l=byId(S.l),n=S.qs.length;let st;if(l.boss)st=S.hearts>0?S.hearts:0;else{const r=S.ok/n;st=r>=0.9?3:r>=0.7?2:r>=0.5?1:0}const best=Math.max(P.stars[S.l]||0,st);P.stars[S.l]=best;save();
+ const msg=st===3?'Brilliant!':st===2?'Great work!':st===1?'Level passed!':l.boss?'The boss won this time.':'Keep practising!';
+ app.innerHTML=`<div class="bar"><button class="back" data-a="home" aria-label="Back to map">‹</button></div><div class="card intro"><h2>${msg}</h2><p class="big">${'★'.repeat(st)}${'☆'.repeat(3-st)}</p><p><b>${S.ok} of ${l.boss?S.ok+S.wrong.length:n}</b> correct · ${S.score} points</p>${st<1&&!l.boss?'<p class="lead">Get at least half right to earn a star and open the next level.</p>':''}${S.wrong.length?`<h3>Look again at these</h3><ul class="rev">${S.wrong.map(q=>`<li>${q.prompt.replace(/<br>/g,' ')}<br><b>Answer: ${q.show}</b></li>`).join('')}</ul>`:''}<div class="row"><button class="btn" data-a="start" data-l="${S.l}">Play again</button><button class="btn alt" data-a="home">Map</button></div></div>`;S=null}
+
+// word cards: picture first, flip for the word; "Again" puts the card back a few places later
+function cards(){F={deck:shuffle(CARDS.map((c,i)=>i)),n:0};card()}
+function card(){if(!F.deck.length){app.innerHTML=`<div class="bar"><button class="back" data-a="home" aria-label="Back">‹</button></div><div class="card intro"><h2>All cards done!</h2><p>${F.n} cards practised. ${Object.keys(P.known).length}/${CARDS.length} words known.</p><div class="row"><button class="btn" data-a="cards">Go again</button><button class="btn alt" data-a="home">Map</button></div></div>`;return}
+ const c=CARDS[F.deck[0]];app.innerHTML=`<div class="bar"><button class="back" data-a="home" aria-label="Back">‹</button><div class="prog"><i style="width:${100*Object.keys(P.known).length/CARDS.length}%"></i></div><span class="pill">${F.deck.length} left</span></div>
+<div class="fl"><div class="fc card" id="fc" role="button" tabindex="0" aria-label="Flip card"><div class="side">${svgW(c.s())}<p class="hint">What is this called? Say it, then tap to flip.</p></div><div class="side b card"><h2>${c.t}</h2><p>${c.d}</p></div></div></div>
+<div class="row" style="justify-content:center"><button class="btn alt" data-a="again">Again</button><button class="btn" data-a="knew">I knew it</button></div>`}
+function cardNext(knew){const i=F.deck.shift();F.n++;if(knew)P.known[i]=1;else{delete P.known[i];F.deck.splice(Math.min(3,F.deck.length),0,i)}save();card()}
+
+app.addEventListener('click',e=>{const t=e.target.closest('button,[data-o],#fc');if(!t)return;
+ if(t.id==='fc'){t.classList.toggle('on');return}
+ if(t.id==='cards')return cards();
+ if(t.id==='openall'){P.open=!P.open;save();return home()}
+ if(t.dataset.l&&t.classList.contains('lv'))return intro(+t.dataset.l);
+ if(t.dataset.o!=null&&S&&!S.done){const q=S.qs[S.i],o=+t.dataset.o,good=o===q.answer;document.querySelectorAll('.opt').forEach((b,i)=>{b.disabled=true;if(i===q.answer)b.classList.add('ok');else if(i===o)b.classList.add('no')});return answer(good)}
+ const a=t.dataset.a;if(!a)return;
+ if(a==='home')return home();if(a==='start')return start(+t.dataset.l);if(a==='cards')return cards();
+ if(a==='knew')return cardNext(true);if(a==='again')return cardNext(false);
+ if(a==='next'){if(S.i===S.qs.length-1||S.hearts===0)return end();S.i++;show();window.scrollTo({top:0})}});
+app.addEventListener('submit',e=>{e.preventDefault();if(!S||S.done)return;const q=S.qs[S.i],inp=document.getElementById('num'),v=parse(inp.value);if(isNaN(v)){inp.focus();return}inp.disabled=true;e.target.querySelector('button').disabled=true;answer(Math.abs(v-q.answer)<1e-9*Math.max(1,Math.abs(q.answer)))});
+app.addEventListener('keydown',e=>{if(e.target.id==='fc'&&(e.key===' '||e.key==='Enter')){e.preventDefault();e.target.classList.toggle('on')}});
+
+function boot(d){try{const s=JSON.parse(localStorage.getItem(KEY)||'null');if(s)P={...P,...s}}catch(e){}if(d&&d.stars)P={...P,...d};home()}
+window.claude?.hot?.snapshot?.(()=>P);
+window.claude?.hot?.ready?window.claude.hot.ready(boot):boot(window.claude?.hot?.data??{});
+window.__T={LV,CARDS,parse};
+}
+</script>
+</body>
+</html>
