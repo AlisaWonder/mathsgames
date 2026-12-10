@@ -1,0 +1,731 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Word Problem Garden</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400..700&family=Nunito:wght@500;700;800&display=swap">
+<style>
+/* VOICE: cosy board-game night, warm and encouraging, for 12-year-olds
+   IDEA: a garden-village board game: roll the die, walk the path, solve word problems to earn coins, decorate your house
+   PICTURE: the square path board with a die in the middle, and every player's house growing beside it
+   COLOUR and TYPE: meadow green, sunflower yellow, berry pink, sky blue; Fredoka + Nunito
+   LAYOUT: board left, houses right; stacked on phones; problems open as a card over the board */
+:root{color-scheme:light dark;
+  --bg:light-dark(#f3f8e8,#162018);--ink:light-dark(#2b3a2a,#eef4ea);--soft:light-dark(#5d6d5a,#aebfa9);
+  --card:light-dark(#fffdf7,#1f2b21);--line:light-dark(#dfe6cf,#334433);--path:light-dark(#fff6dc,#2a3526);
+  --green:#3f9a5a;--sun:#ffc93c;--pink:#e85d75;--sky:#3d8bd9;--orange:#f0a63a;--ok:#2f9e5b;--bad:#d9534f}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 Nunito,Verdana,sans-serif;overflow-x:clip}
+h1,h2,h3,.f{font-family:Fredoka,Verdana,sans-serif;margin:0;line-height:1.1}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
+.btn{border:0;border-radius:14px;padding:11px 20px;min-height:46px;font-weight:800;background:var(--sun);color:#3b2a00;box-shadow:0 4px 0 #d99a00}
+.btn:active{transform:translateY(2px);box-shadow:0 2px 0 #d99a00}
+.btn:disabled{opacity:.45;cursor:default;transform:none}
+.btn.green{background:var(--green);color:#fff;box-shadow:0 4px 0 #2a6e3f}
+.btn.ghost{background:var(--card);border:2px solid var(--line);box-shadow:0 4px 0 var(--line)}
+.top{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:10px max(3vw,14px);background:var(--green);color:#fff}
+.top h1{font-size:24px;margin-right:auto}
+.wrap{max-width:1240px;margin:0 auto;padding:18px max(3vw,12px) 40px}
+[hidden]{display:none!important}
+/* setup */
+.hero{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:24px;align-items:center;background:linear-gradient(160deg,#bfe6a8,#7cc68a);border-radius:24px;padding:26px;color:#1f3320}
+.hero h2{font-size:clamp(30px,4.6vw,46px);text-wrap:balance}
+.hero p{font-weight:700;margin:10px 0 0;max-width:48ch}
+.hero svg{width:100%;max-height:220px}
+.panel{background:var(--card);border:2px solid var(--line);border-radius:20px;padding:20px;margin-top:18px}
+.panel h3{font-size:22px;margin-bottom:12px}
+.prow{display:grid;grid-template-columns:auto 56px minmax(0,1fr) auto;gap:10px;align-items:center;padding:8px 0;border-bottom:1px dashed var(--line)}
+.prow input[type=text]{border:2px solid var(--line);border-radius:10px;padding:8px 10px;background:var(--bg);min-height:44px;font-size:16px}
+.prow select{border:2px solid var(--line);border-radius:10px;padding:8px;background:var(--bg);min-height:44px}
+.avbtn{font-size:28px;width:56px;height:48px;border-radius:12px;border:2px solid var(--line);background:var(--bg)}
+.prow.off{opacity:.45}
+.opts{display:flex;gap:10px;flex-wrap:wrap}
+.opt{border:2px solid var(--line);background:var(--bg);border-radius:14px;padding:10px 16px;min-height:46px;font-weight:800;text-align:left}
+.opt[aria-pressed=true]{border-color:var(--green);background:light-dark(#e3f4e2,#24402a)}
+.opt small{display:block;font-weight:600;color:var(--soft)}
+.rules{color:var(--soft);font-weight:600}
+.rules b{color:var(--ink)}
+/* game */
+.game{display:grid;grid-template-columns:minmax(0,620px) minmax(0,1fr);gap:20px;align-items:start}
+.board{position:relative;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));grid-template-rows:repeat(6,minmax(0,1fr));gap:6px;aspect-ratio:1;background:light-dark(#a9d98c,#2c4a2c);border-radius:24px;padding:10px;box-shadow:inset 0 0 0 4px rgba(0,0,0,.06)}
+.tile{position:relative;border-radius:14px;background:var(--path);display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:clamp(18px,3.6vw,30px);box-shadow:0 3px 0 rgba(0,0,0,.12);overflow:visible}
+.tile .lb{font-size:clamp(8px,1.2vw,11px);font-weight:800;text-transform:uppercase;letter-spacing:.03em;color:var(--soft);line-height:1}
+.tile.prob{background:light-dark(#fff3c9,#4a4220)}.tile.chal{background:light-dark(#ffd9de,#4f2a31)}.tile.gift{background:light-dark(#e0edff,#22344f)}
+.tile.market{background:light-dark(#ffe6c7,#4d3520)}.tile.start{background:light-dark(#d9f2d0,#24452b)}.tile.bee{background:light-dark(#fff0a8,#4a4519)}
+.toks{position:absolute;inset:auto 0 -8px 0;display:flex;justify-content:center;gap:1px;z-index:3}
+.tok{width:clamp(22px,3.6vw,30px);height:clamp(22px,3.6vw,30px);border-radius:50%;display:grid;place-items:center;font-size:clamp(13px,2.2vw,18px);border:3px solid #fff;box-shadow:0 2px 4px rgba(0,0,0,.3)}
+.tok.now{animation:hop .7s ease-in-out infinite}
+@keyframes hop{50%{transform:translateY(-5px)}}
+.center{grid-area:2/2/6/6;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:8px;text-align:center}
+.turn{font-family:Fredoka,Verdana,sans-serif;font-size:clamp(18px,2.8vw,26px);color:#1f3320;background:rgba(255,255,255,.8);border-radius:99px;padding:4px 16px}
+.die{width:clamp(58px,10vw,84px);aspect-ratio:1;background:#fff;border-radius:18px;display:grid;grid-template:repeat(3,1fr)/repeat(3,1fr);padding:10%;box-shadow:0 6px 0 #c9c3b3,0 8px 14px rgba(0,0,0,.2)}
+.die i{width:70%;aspect-ratio:1;border-radius:50%;background:#2b3a2a;place-self:center;visibility:hidden}
+.die i.on{visibility:visible}
+.die.roll{animation:roll .5s linear infinite}
+@keyframes roll{25%{transform:rotate(14deg) translateY(-6px)}75%{transform:rotate(-14deg)}}
+.logbox{font-size:13px;font-weight:700;color:#1f3320;background:rgba(255,255,255,.7);border-radius:12px;padding:6px 10px;max-width:100%;min-height:44px}
+.logbox p{margin:0}
+.side{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:14px}
+.pcard{background:var(--card);border:3px solid var(--line);border-radius:18px;padding:12px}
+.pcard.now{border-color:var(--pc);box-shadow:0 0 0 4px color-mix(in srgb,var(--pc) 25%,transparent)}
+.pcard h3{font-size:20px;display:flex;align-items:center;gap:8px}
+.pcard .stats{display:flex;gap:10px;flex-wrap:wrap;font-weight:800;margin:4px 0}
+.pcard svg{width:100%;height:auto;display:block;border-radius:12px;background:light-dark(#dff1ff,#1c2e3d)}
+.prog{font-size:14px;font-weight:800;color:var(--soft)}
+/* modal */
+.modal{position:fixed;inset:0;z-index:30;background:rgba(20,30,20,.55);display:grid;place-items:center;padding:12px;overflow:auto}
+.mbox{background:var(--card);border-radius:22px;width:min(760px,100%);padding:clamp(16px,3vw,28px);box-shadow:0 20px 50px rgba(0,0,0,.35);animation:pop .35s ease-out;max-height:calc(100vh - 24px);overflow:auto}
+@keyframes pop{from{transform:scale(.92);opacity:0}}
+.mhead{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px}
+.badge{border-radius:99px;padding:4px 12px;font-weight:800;font-size:14px;background:var(--sun);color:#3b2a00}
+.badge.chal{background:var(--pink);color:#fff}
+.dots{display:flex;gap:6px;margin-left:auto;flex-wrap:wrap}
+.dots span{font-size:12px;font-weight:800;padding:3px 9px;border-radius:99px;background:var(--line);color:var(--soft)}
+.dots span.on{background:var(--green);color:#fff}.dots span.done{background:light-dark(#cfe9d4,#2b4a33);color:var(--ok)}
+.story{font-size:clamp(18px,2.4vw,21px);line-height:1.7;background:light-dark(#fffaf0,#262f22);border:2px solid var(--line);border-radius:16px;padding:14px 18px}
+.clue{background:light-dark(#dff0ff,#23405e);color:inherit;border-radius:6px;padding:0 3px;font-weight:800}
+.num{border:2px solid var(--orange);background:light-dark(#fff1d6,#4a3a1c);border-radius:10px;padding:0 9px;font-weight:800;font-family:Fredoka,Verdana,sans-serif;font-size:1em;min-height:34px;line-height:1.4}
+.num.pick{background:var(--orange);color:#fff;transform:translateY(-2px);box-shadow:0 3px 0 #b06e10}
+.num.used{opacity:.55}
+.num[disabled]{cursor:default}
+.q{font-weight:800;font-size:19px;margin:16px 0 8px}
+.tip{color:var(--soft);font-weight:700;font-size:15px;margin:6px 0}
+.choices{display:flex;flex-direction:column;gap:10px}
+.choice{text-align:left;border:2px solid var(--line);background:var(--bg);border-radius:14px;padding:12px 16px;font-weight:800;min-height:48px}
+.choice:hover{border-color:var(--green)}
+.choice.shake,.slot.shake{animation:shake .4s;border-color:var(--bad)}
+@keyframes shake{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+.eqb{display:flex;flex-wrap:wrap;align-items:flex-start;gap:8px;font-family:Fredoka,Verdana,sans-serif;font-size:clamp(24px,3.6vw,32px);margin:10px 0}
+.eqb .t{padding-top:6px}
+.slotw{display:flex;flex-direction:column;align-items:center;gap:2px}
+.slot{min-width:74px;min-height:52px;border:3px dashed var(--orange);border-radius:12px;background:transparent;font-family:Fredoka,Verdana,sans-serif;font-size:inherit;padding:0 10px}
+.slot.sel{border-style:solid;background:light-dark(#fff1d6,#4a3a1c);box-shadow:0 0 0 4px rgba(240,166,58,.3)}
+.slot.full{border-style:solid;border-color:var(--green)}
+.slot.wrong{border-color:var(--bad);background:light-dark(#fde8e7,#4a2524)}
+.slotw small{font-family:Nunito,Verdana,sans-serif;font-size:12px;font-weight:800;color:var(--soft);max-width:110px;text-align:center;line-height:1.2}
+.opb{min-width:52px;min-height:52px;border-radius:12px;border:3px solid var(--sky);background:light-dark(#e4f0ff,#22344f);font-family:Fredoka,Verdana,sans-serif;font-size:inherit}
+.line{font-family:Fredoka,Verdana,sans-serif;font-size:clamp(22px,3.2vw,28px);margin:6px 0}
+.ins{font-weight:800;color:var(--sky);margin:8px 0 4px}
+.ans{font:600 clamp(20px,3vw,26px) Fredoka,Verdana,sans-serif;width:4.5em;padding:2px 10px;border:3px solid var(--orange);border-radius:10px;background:var(--bg)}
+.fb{min-height:26px;font-weight:800;margin-top:10px}
+.fb.bad{color:var(--bad)}.fb.good{color:var(--ok)}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:12px}
+.sol{background:light-dark(#eef8ee,#22382a);border-radius:14px;padding:12px 16px;margin-top:10px}
+.sol p{margin:3px 0;font-family:Fredoka,Verdana,sans-serif;font-size:20px}
+.sol .wrongline{color:var(--bad);text-decoration:underline wavy}
+.reward{font-family:Fredoka,Verdana,sans-serif;font-size:28px;margin:10px 0}
+.card{width:min(320px,100%);margin:8px auto;border-radius:20px;padding:24px;text-align:center;background:linear-gradient(160deg,#e0edff,#c8dcff);color:#1d2f4f;animation:flip .6s ease-out}
+.card b{display:block;font-family:Fredoka,Verdana,sans-serif;font-size:28px;margin-bottom:8px}
+@keyframes flip{from{transform:rotateY(90deg)}}
+.shop{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px;margin:12px 0}
+.item{border:2px solid var(--line);border-radius:16px;padding:12px;text-align:center;background:var(--bg)}
+.item .ic{font-size:34px}
+.item b{display:block}
+.item.own{opacity:.55}
+.confetti{position:fixed;top:-40px;font-size:28px;z-index:40;animation:fall linear forwards;pointer-events:none}
+@keyframes fall{to{transform:translateY(110vh) rotate(540deg)}}
+@media(max-width:900px){.game{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){.hero{grid-template-columns:minmax(0,1fr)}.hero svg{max-height:150px}.prow{grid-template-columns:auto 50px minmax(0,1fr)}.prow select{grid-column:2/4}.tile .lb{display:none}.logbox{display:none}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<header class="top">
+  <h1>Word Problem Garden</h1>
+  <button class="btn ghost" id="menuBtn" hidden style="min-height:40px;padding:6px 14px">Save &amp; menu</button>
+</header>
+
+<section class="wrap" id="setup">
+  <div class="hero">
+    <div>
+      <h2>Roll the die, solve the story, grow your garden</h2>
+      <p>A board game for 2–4 players. Land on a flower space and solve a word problem step by step to earn coins. Spend them at the market to decorate your house. The first house that is fully decorated wins!</p>
+    </div>
+    <svg viewBox="0 0 220 150" aria-hidden="true">
+      <rect x="0" y="120" width="220" height="30" rx="8" fill="#5fae5a"/>
+      <rect x="45" y="62" width="100" height="60" fill="#fff6e3" stroke="#7b5b3a" stroke-width="3"/>
+      <polygon points="36,66 95,22 154,66" fill="#e85d75" stroke="#7b5b3a" stroke-width="3"/>
+      <rect x="85" y="88" width="20" height="34" rx="3" fill="#d9534f"/><circle cx="101" cy="106" r="2" fill="#ffc93c"/>
+      <rect x="56" y="76" width="22" height="18" fill="#bfe3ff" stroke="#7b5b3a" stroke-width="2"/><rect x="112" y="76" width="22" height="18" fill="#bfe3ff" stroke="#7b5b3a" stroke-width="2"/>
+      <rect x="170" y="80" width="9" height="42" fill="#8a5a3a"/><circle cx="175" cy="72" r="24" fill="#4f9d58"/><circle cx="166" cy="70" r="4" fill="#e85d75"/><circle cx="183" cy="78" r="4" fill="#e85d75"/>
+      <g fill="#ffc93c"><circle cx="20" cy="128" r="6"/><circle cx="34" cy="134" r="6"/></g><g fill="#e85d75"><circle cx="196" cy="132" r="6"/><circle cx="208" cy="126" r="6"/></g>
+      <rect x="150" y="8" width="50" height="50" rx="10" fill="#fff" stroke="#c9c3b3" stroke-width="3" transform="rotate(12 175 33)"/>
+      <g fill="#2b3a2a" transform="rotate(12 175 33)"><circle cx="162" cy="20" r="5"/><circle cx="175" cy="33" r="5"/><circle cx="188" cy="46" r="5"/></g>
+    </svg>
+  </div>
+
+  <div class="panel" id="resumePanel" hidden>
+    <h3>Saved game</h3>
+    <p class="rules" id="resumeInfo" style="margin:0 0 10px"></p>
+    <div class="row" style="margin:0"><button class="btn green" id="resumeBtn">▶ Continue the saved game</button></div>
+  </div>
+
+  <div class="panel">
+    <h3>1. Players</h3>
+    <div id="players"></div>
+    <p class="tip">Tap the animal to change it. A <b>computer</b> player solves its own problems, and sometimes makes a mistake for you to catch!</p>
+  </div>
+  <div class="panel">
+    <h3>2. Word problems</h3>
+    <div class="opts" id="levelOpts"></div>
+  </div>
+  <div class="panel">
+    <h3>3. Game length</h3>
+    <div class="opts" id="goalOpts"></div>
+  </div>
+  <div class="panel">
+    <h3>How to play</h3>
+    <p class="rules"><b>🎲 Roll</b> and walk around the garden path. <b>🌼 Flower space:</b> solve a word problem (3 coins). <b>⭐ Star space:</b> a harder problem (5 coins). Solving with no mistakes and no hints earns +1 coin and a flower for your garden. <b>🎁 Gift:</b> draw a surprise card. <b>🛒 Market</b> and <b>🏡 Start:</b> buy decorations. <b>🐝 Bee:</b> +2 coins. Passing Start gives +2 coins.</p>
+    <p class="rules"><b>Every problem has 5 steps:</b> Read (what is x?) → Build the equation from the story → Solve → Check back → Answer in a sentence.</p>
+    <div class="row"><button class="btn green" id="startBtn" style="font-size:20px">Start the game 🌱</button></div>
+  </div>
+</section>
+
+<section class="wrap" id="play" hidden>
+  <div class="game">
+    <div class="board" id="board">
+      <div class="center">
+        <div class="turn" id="turnLbl"></div>
+        <div class="die" id="die" aria-label="Die"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+        <button class="btn" id="rollBtn">🎲 Roll the die</button>
+        <div class="logbox" id="log" aria-live="polite"></div>
+      </div>
+    </div>
+    <div class="side" id="side"></div>
+  </div>
+</section>
+
+<section class="wrap" id="over" hidden>
+  <div class="panel" style="text-align:center">
+    <h2 id="winTitle" style="font-size:clamp(30px,5vw,46px)"></h2>
+    <p id="winMsg" class="rules"></p>
+    <div class="side" id="winSide" style="margin-top:14px;text-align:left"></div>
+    <div class="row" style="justify-content:center"><button class="btn green" id="againBtn">Play again</button></div>
+  </div>
+</section>
+
+<div class="modal" id="modal" hidden><div class="mbox" id="mbox" role="dialog" aria-modal="true"></div></div>
+
+<script>
+{
+const $ = s => document.querySelector(s);
+const R = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
+const pick = a => a[Math.floor(Math.random() * a.length)];
+const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const rd = n => Math.round(n * 100) / 100;
+const F = n => { n = rd(n); return n < 0 ? '−' + (-n) : '' + n; };
+const num = t => { t = String(t).replace(/[−–]/g, '-').replace(',', '.').replace(/\s/g, ''); return t === '' ? NaN : rd(Number(t)); };
+const fast = () => !!window.__fast;
+const wait = ms => new Promise(r => setTimeout(r, fast() ? 0 : ms));
+
+/* ---------------- word-problem templates ---------------- */
+const TPL = [
+  { k: 'rate', gen: () => ({ a: R(2, 4), b: R(3, 8), x: R(4, 15) }), unit: 'km',
+    s: 'A taxi ride costs $[b] to start, plus $[a] for every kilometer. Mia’s ride cost $[T] in total. How many kilometers did she ride?',
+    dis: 'The ride took [d] minutes.', means: ['the number of kilometers Mia rode', 'the total cost of the ride', 'the cost of one kilometer'],
+    lab: { a: 'cost for each km', b: 'start fee', T: 'total cost' }, ans: v => `Mia rode ${v} kilometers.`, bad: v => `The ride cost $${v}.` },
+  { k: 'rate', gen: () => ({ a: pick([10, 12, 15, 20]), b: pick([20, 25, 30, 40]), x: R(2, 9) }), unit: 'months',
+    s: 'A gym charges a $[b] sign-up fee plus $[a] per month. Jade paid $[T] in total. For how many months did she pay?',
+    dis: 'The gym has [d] machines.', means: ['the number of months Jade paid for', 'the money Jade paid in total', 'the price of one month'],
+    lab: { a: 'price per month', b: 'sign-up fee', T: 'total paid' }, ans: v => `Jade paid for ${v} months.`, bad: v => `Jade paid $${v} a month.` },
+  { k: 'rate', gen: () => ({ a: R(3, 6), b: R(2, 5), x: R(2, 7) }), unit: 'games',
+    s: 'Bowling costs $[a] per game, plus $[b] to rent shoes. Lily spent $[T]. How many games did she play?',
+    dis: 'The bowling alley has [d] lanes.', means: ['the number of games Lily played', 'the money Lily spent', 'the price of one game'],
+    lab: { a: 'price per game', b: 'shoe rental', T: 'money spent' }, ans: v => `Lily played ${v} games.`, bad: v => `Lily spent $${v}.` },
+  { k: 'rate', gen: () => ({ a: R(2, 4), b: R(6, 12), x: R(3, 10) }), unit: 'packets',
+    s: 'A garden shop sells a flower pot for $[b] and seed packets for $[a] each. Zoe paid $[T] for one pot and some seed packets. How many seed packets did she buy?',
+    dis: 'The shop sells [d] kinds of flowers.', means: ['the number of seed packets Zoe bought', 'the price of the pot', 'the money Zoe paid'],
+    lab: { a: 'price of each packet', b: 'price of the pot', T: 'total paid' }, ans: v => `Zoe bought ${v} seed packets.`, bad: v => `Zoe paid $${v}.` },
+  { k: 'more', gen: () => ({ a: R(2, 3), b: R(1, 6), x: R(3, 9) }), unit: 'years',
+    s: 'Leo is [b] years older than [a] times his sister’s age. Leo is [T] years old. How old is his sister?',
+    dis: 'Leo’s dog is [d] months old.', means: ['his sister’s age', 'Leo’s age', 'how much older Leo is'],
+    lab: { a: 'how many times', b: 'years older', T: 'Leo’s age' }, ans: v => `His sister is ${v} years old.`, bad: v => `Leo is ${v} years old.` },
+  { k: 'more', gen: () => ({ a: R(2, 5), b: R(2, 9), x: R(4, 12) }), unit: 'stickers',
+    s: 'Tom has [b] more than [a] times as many stickers as Ann. Tom has [T] stickers. How many stickers does Ann have?',
+    dis: 'Tom’s sticker book has [d] pages.', means: ['the number of stickers Ann has', 'the number of stickers Tom has', 'how many more stickers Tom has'],
+    lab: { a: 'how many times', b: 'how many more', T: 'Tom’s stickers' }, ans: v => `Ann has ${v} stickers.`, bad: v => `Tom has ${v} stickers.` },
+  { k: 'fewer', gen: () => ({ a: R(2, 4), b: R(2, 9), x: R(10, 30) }), unit: 'pages',
+    s: 'Mia read [b] fewer than [a] times as many pages as Sam. Mia read [T] pages. How many pages did Sam read?',
+    dis: 'The book has [d] chapters.', means: ['the number of pages Sam read', 'the number of pages Mia read', 'how many fewer pages Mia read'],
+    lab: { a: 'how many times', b: 'how many fewer', T: 'pages Mia read' }, ans: v => `Sam read ${v} pages.`, bad: v => `Mia read ${v} pages.` },
+  { k: 'left', gen: () => ({ a: R(5, 9), x: R(2, 6), L: R(2, 15) }), unit: 'books',
+    s: 'Emma has $[S]. She buys some books for $[a] each and has $[L] left. How many books did she buy?',
+    dis: 'The bookstore is [d] minutes from her house.', means: ['the number of books Emma bought', 'the money Emma has left', 'the price of one book'],
+    lab: { S: 'money at the start', a: 'price of each book', L: 'money left' }, ans: v => `Emma bought ${v} books.`, bad: v => `Emma has $${v} left.` },
+  { k: 'left', gen: () => ({ a: R(2, 3), x: R(2, 8), L: R(4, 12) }), unit: 'hours',
+    s: 'A candle is [S] cm tall. It burns [a] cm every hour. Now it is [L] cm tall. How many hours has it been burning?',
+    dis: 'The candle smells of [d] different flowers.', means: ['the number of hours the candle burned', 'the height of the candle now', 'how much the candle burns in one hour'],
+    lab: { S: 'height at the start', a: 'cm burned each hour', L: 'height now' }, ans: v => `It has been burning for ${v} hours.`, bad: v => `The candle is ${v} cm tall.` },
+  { k: 'left', gen: () => { const S = R(2, 8), a = R(2, 4); let x; do x = R(3, 7); while (S - a * x >= 0); return { S, a, x }; }, unit: 'hours',
+    s: 'The temperature is [S]°C. It falls [a]°C every hour. After how many hours will it be [L]°C?',
+    dis: 'There are [d] people at the ski station.', means: ['the number of hours', 'the temperature at the end', 'how many degrees it falls each hour'],
+    lab: { S: 'temperature now', a: 'degrees falling each hour', L: 'temperature at the end' }, ans: v => `It will be after ${v} hours.`, bad: v => `It will be ${v}°C.` },
+  { k: 'split', gen: () => ({ n: R(2, 5), q: R(3, 8), e: R(1, 4) }), unit: 'dollars',
+    s: '[n] friends share the cost of a pizza equally. Each friend also pays $[e] for a drink. Each friend pays $[T] in total. How much did the whole pizza cost?',
+    dis: 'The pizza has [d] slices.', means: ['the cost of the whole pizza', 'what each friend pays', 'the number of friends'],
+    lab: { n: 'number of friends', e: 'drink price', T: 'each friend pays' }, ans: v => `The whole pizza cost $${v}.`, bad: v => `Each friend paid $${v}.` },
+  { k: 'split', gen: () => ({ n: R(3, 6), q: R(5, 12), e: R(2, 6) }), unit: 'dollars',
+    s: 'A class splits the cost of a bus equally between [n] groups. Each group also pays $[e] for snacks. Each group pays $[T]. How much did the bus cost?',
+    dis: 'The bus has [d] seats.', means: ['the cost of the bus', 'what each group pays', 'the number of groups'],
+    lab: { n: 'number of groups', e: 'snack money', T: 'each group pays' }, ans: v => `The bus cost $${v}.`, bad: v => `Each group paid $${v}.` },
+  { k: 'combine', gen: () => { const a = R(2, 6); let b; do b = R(2, 7); while (b === a); return { a, b, x: R(3, 10) }; }, unit: 'weeks',
+    s: 'Maya saves $[a] a week and her brother saves $[b] a week. After the same number of weeks they have $[T] together. How many weeks did they save?',
+    dis: 'Maya is [d] years old.', means: ['the number of weeks', 'the money they saved together', 'the money Maya saves each week'],
+    lab: { a: 'Maya each week', b: 'brother each week', T: 'saved together' }, ans: v => `They saved for ${v} weeks.`, bad: v => `They saved $${v}.` },
+  { k: 'combine', gen: () => { const a = R(2, 5); let b; do b = R(2, 6); while (b === a); return { a, b, x: R(3, 9) }; }, unit: 'days',
+    s: 'Ana walks [a] km every day and runs [b] km every day. After some days she has gone [T] km in total. How many days was that?',
+    dis: 'Her running shoes cost $[d].', means: ['the number of days', 'the total distance', 'how far Ana walks each day'],
+    lab: { a: 'km walked each day', b: 'km run each day', T: 'total km' }, ans: v => `It was ${v} days.`, bad: v => `She went ${v} km.` },
+  { k: 'together', gen: () => ({ k: R(2, 4), x: R(5, 15) }), unit: 'T-shirts',
+    s: 'A shop sold some T-shirts on Monday and [k] times as many on Tuesday. They sold [T] T-shirts on the two days altogether. How many did they sell on Monday?',
+    dis: 'One T-shirt costs $[d].', means: ['the T-shirts sold on Monday', 'the T-shirts sold on Tuesday', 'all the T-shirts sold'],
+    lab: { k: 'how many times', T: 'sold altogether' }, ans: v => `They sold ${v} T-shirts on Monday.`, bad: v => `They sold ${v} T-shirts altogether.` },
+  { k: 'rect', gen: () => ({ k: R(2, 3), x: R(2, 9) }), unit: 'm',
+    s: 'A rectangular flower bed is [k] times as long as it is wide. Its perimeter is [P] m. How wide is it?',
+    dis: 'It has [d] tulips in it.', means: ['the width of the flower bed', 'the length of the flower bed', 'the perimeter'],
+    lab: { k: 'times as long', k2: 'times as long', P: 'perimeter' }, ans: v => `The flower bed is ${v} m wide.`, bad: v => `The perimeter is ${v} m.` }
+];
+const LEVELS = { two: ['rate', 'more', 'fewer', 'left', 'split'], like: ['combine', 'together', 'rect'], mix: ['rate', 'more', 'fewer', 'left', 'split', 'combine', 'together', 'rect'] };
+
+function derive(k, v) {
+  if (k === 'rate' || k === 'more') v.T = v.a * v.x + v.b;
+  else if (k === 'fewer') v.T = v.a * v.x - v.b;
+  else if (k === 'left') { if (v.L === undefined) v.L = v.S - v.a * v.x; else v.S = v.a * v.x + v.L; }
+  else if (k === 'split') { v.x = v.n * v.q; v.T = v.q + v.e; }
+  else if (k === 'combine') v.T = (v.a + v.b) * v.x;
+  else if (k === 'together') v.T = (1 + v.k) * v.x;
+  else if (k === 'rect') v.P = (2 + 2 * v.k) * v.x;
+}
+const S_ = key => ({ slot: key }), O_ = op => ({ op });
+function skel(k) {
+  return { rate: [S_('a'), 'x', O_('+'), S_('b'), '=', S_('T')], more: [S_('a'), 'x', O_('+'), S_('b'), '=', S_('T')], fewer: [S_('a'), 'x', O_('−'), S_('b'), '=', S_('T')],
+    left: [S_('S'), O_('−'), S_('a'), 'x', '=', S_('L')], split: ['x ÷', S_('n'), O_('+'), S_('e'), '=', S_('T')], combine: [S_('a'), 'x', O_('+'), S_('b'), 'x', '=', S_('T')],
+    together: ['x', O_('+'), S_('k'), 'x', '=', S_('T')], rect: ['x +', S_('k'), 'x + x +', S_('k2'), 'x', '=', S_('P')] }[k];
+}
+const slotVal = (v, key) => v[key === 'k2' ? 'k' : key];
+function eqText(k, v) {
+  return { rate: `${v.a}x + ${v.b} = ${v.T}`, more: `${v.a}x + ${v.b} = ${v.T}`, fewer: `${v.a}x − ${v.b} = ${v.T}`, left: `${v.S} − ${v.a}x = ${F(v.L)}`,
+    split: `x ÷ ${v.n} + ${v.e} = ${v.T}`, combine: `${v.a}x + ${v.b}x = ${v.T}`, together: `x + ${v.k}x = ${v.T}`, rect: `x + ${v.k}x + x + ${v.k}x = ${v.P}` }[k];
+}
+function solveSteps(k, v) {
+  const div = (c, from) => ({ ins: `Undo the × ${c}: divide both sides by ${c}.`, pre: 'x = ', post: '', ans: v.x, hint: `${F(from)} ÷ ${c} = ?` });
+  switch (k) {
+    case 'rate': case 'more': return [{ ins: `Undo the + ${v.b}: subtract ${v.b} from both sides.`, pre: `${v.a}x = `, post: '', ans: v.T - v.b, hint: `${v.T} − ${v.b} = ?` }, div(v.a, v.T - v.b)];
+    case 'fewer': return [{ ins: `Undo the − ${v.b}: add ${v.b} to both sides.`, pre: `${v.a}x = `, post: '', ans: v.T + v.b, hint: `${v.T} + ${v.b} = ?` }, div(v.a, v.T + v.b)];
+    case 'left': return [{ ins: `Subtract ${v.S} from both sides.`, pre: `−${v.a}x = `, post: '', ans: v.L - v.S, hint: `${F(v.L)} − ${v.S} = ?` },
+      { ins: `Divide both sides by −${v.a}.`, pre: 'x = ', post: '', ans: v.x, hint: `${F(v.L - v.S)} ÷ (−${v.a}) = ?  A negative ÷ a negative is positive.` }];
+    case 'split': return [{ ins: `Undo the + ${v.e}: subtract ${v.e} from both sides.`, pre: `x ÷ ${v.n} = `, post: '', ans: v.T - v.e, hint: `${v.T} − ${v.e} = ?` },
+      { ins: `Undo the ÷ ${v.n}: multiply both sides by ${v.n}.`, pre: 'x = ', post: '', ans: v.x, hint: `${v.T - v.e} × ${v.n} = ?` }];
+    case 'combine': return [{ ins: 'Combine like terms: add the numbers in front of x.', pre: '', post: `x = ${v.T}`, ans: v.a + v.b, hint: `${v.a} + ${v.b} = ?` }, div(v.a + v.b, v.T)];
+    case 'together': return [{ ins: 'Combine like terms. Remember: x is the same as 1x.', pre: '', post: `x = ${v.T}`, ans: 1 + v.k, hint: `1 + ${v.k} = ?` }, div(1 + v.k, v.T)];
+    case 'rect': return [{ ins: 'Combine like terms. Each x is 1x.', pre: '', post: `x = ${v.P}`, ans: 2 + 2 * v.k, hint: `1 + ${v.k} + 1 + ${v.k} = ?` }, div(2 + 2 * v.k, v.P)];
+  }
+}
+function checkOf(k, v, x) {
+  switch (k) {
+    case 'rate': case 'more': return { e: `${v.a}(${F(x)}) + ${v.b}`, val: v.a * x + v.b, t: v.T };
+    case 'fewer': return { e: `${v.a}(${F(x)}) − ${v.b}`, val: v.a * x - v.b, t: v.T };
+    case 'left': return { e: `${v.S} − ${v.a}(${F(x)})`, val: v.S - v.a * x, t: v.L };
+    case 'split': return { e: `${F(x)} ÷ ${v.n} + ${v.e}`, val: x / v.n + v.e, t: v.T };
+    case 'combine': return { e: `${v.a}(${F(x)}) + ${v.b}(${F(x)})`, val: (v.a + v.b) * x, t: v.T };
+    case 'together': return { e: `${F(x)} + ${v.k}(${F(x)})`, val: (1 + v.k) * x, t: v.T };
+    case 'rect': return { e: `${F(x)} + ${v.k}(${F(x)}) + ${F(x)} + ${v.k}(${F(x)})`, val: (2 + 2 * v.k) * x, t: v.P };
+  }
+}
+function makeProblem(chal) {
+  const pool = TPL.filter(t => LEVELS[G.set.level].includes(t.k));
+  const t = pick(pool);
+  let v, text, keys;
+  for (let g = 0; g < 80; g++) {
+    v = t.gen(); derive(t.k, v); v.d = R(11, 45);
+    text = chal ? t.s.replace(/\s+([^.!?]+\?)$/, ' ' + t.dis + ' $1') : t.s;
+    keys = [...text.matchAll(/\[(\w+)\]/g)].map(m => m[1]);
+    const vals = keys.map(k2 => v[k2]);
+    if (new Set(vals).size === vals.length && v.x > 0) break;
+  }
+  const st = solveSteps(t.k, v), wrongN = st[0].ans !== v.x ? st[0].ans : v.x + 1;
+  return { t, k: t.k, v, chal, text, step: 0, sub: 0, fill: {}, op: {}, sel: null, hints: 0, mistakes: 0, steps: st,
+    means: shuffle(t.means.map((m, i) => ({ m, ok: i === 0 }))),
+    answers: shuffle([{ s: t.ans(v.x), ok: true }, { s: t.bad(v.x), ok: false }, { s: t.ans(F(wrongN)), ok: false }]) };
+}
+
+/* ---------------- board & game state ---------------- */
+const TILES = ['start', 'prob', 'prob', 'gift', 'prob', 'market', 'prob', 'chal', 'prob', 'gift', 'prob', 'bee', 'prob', 'chal', 'market', 'prob', 'gift', 'prob', 'chal', 'prob'];
+const TINFO = { start: ['🏡', 'Start'], prob: ['🌼', 'Problem'], chal: ['⭐', 'Star'], gift: ['🎁', 'Gift'], market: ['🛒', 'Market'], bee: ['🐝', 'Bee'] };
+const POS = [];
+for (let c = 1; c <= 6; c++) POS.push([1, c]);
+for (let r = 2; r <= 6; r++) POS.push([r, 6]);
+for (let c = 5; c >= 1; c--) POS.push([6, c]);
+for (let r = 5; r >= 2; r--) POS.push([r, 1]);
+const COLORS = ['#e85d75', '#3d8bd9', '#f0a63a', '#4bb07a'];
+const AVATARS = ['🐰', '🐱', '🦊', '🐻', '🐼', '🦄', '🐸', '🐨', '🦉', '🐯'];
+const DECOR = [{ id: 'flowers', n: 'Flower boxes', ic: '🌷', c: 3 }, { id: 'door', n: 'Red door', ic: '🚪', c: 4 }, { id: 'fence', n: 'Garden fence', ic: '🪵', c: 4 },
+  { id: 'tree', n: 'Apple tree', ic: '🌳', c: 5 }, { id: 'cat', n: 'A cat', ic: '🐱', c: 5 }, { id: 'lights', n: 'Fairy lights', ic: '✨', c: 6 }];
+const GIFTS = [
+  { t: 'Sunny day ☀️', d: 'The flowers love the sun. You get 2 coins.', f: p => { p.coins += 2; } },
+  { t: 'Busy bee 🐝', d: 'A bee plants a flower in your garden and brings 1 coin.', f: p => { p.flowers++; p.coins += 1; } },
+  { t: 'Tailwind 🌬️', d: 'The wind pushes you 2 spaces forward!', move: 2 },
+  { t: 'Picnic 🧺', d: 'Everyone shares a picnic. Every player gets 1 coin.', f: () => G.players.forEach(q => q.coins++) },
+  { t: 'Rainy day 🌧️', d: 'Rain helps every garden. Every player gets a flower.', f: () => G.players.forEach(q => q.flowers++) },
+  { t: 'Lucky clover 🍀', d: 'Your next word problem pays double coins!', f: p => { p.lucky = true; } },
+  { t: 'Windy hat 🎩', d: 'Your hat blows away! Pay 1 coin to get it back.', f: p => { p.coins = Math.max(0, p.coins - 1); } }];
+
+let G = null;
+const KEY = 'wordGarden';
+const store = () => { try { localStorage.setItem(KEY, JSON.stringify(G)); } catch (e) {} };
+const loadSaved = () => { try { const s = JSON.parse(localStorage.getItem(KEY)); return s && s.players && !s.over ? s : null; } catch (e) { return null; } };
+const clearSaved = () => { try { localStorage.removeItem(KEY); } catch (e) {} };
+const cur = () => G.players[G.turn];
+const humans = () => G.players.filter(p => !p.bot);
+
+/* ---------------- setup screen ---------------- */
+let setupRows = [{ on: true, name: 'Player 1', av: '🐰', bot: false }, { on: true, name: 'Player 2', av: '🐱', bot: false },
+  { on: true, name: 'Fox', av: '🦊', bot: true }, { on: false, name: 'Teacher', av: '🦉', bot: false }];
+let setupSet = { level: 'two', goal: 4 };
+function renderSetup() {
+  $('#players').innerHTML = setupRows.map((r, i) => `<div class="prow${r.on ? '' : ' off'}">
+    <input type="checkbox" data-on="${i}" ${r.on ? 'checked' : ''} ${i < 2 ? 'disabled' : ''} aria-label="Player ${i + 1} plays" style="width:22px;height:22px">
+    <button class="avbtn" data-av="${i}" aria-label="Change animal">${r.av}</button>
+    <input type="text" data-name="${i}" value="${r.name.replace(/"/g, '&quot;')}" maxlength="14" aria-label="Name">
+    <select data-bot="${i}" aria-label="Who plays"><option value="h" ${r.bot ? '' : 'selected'}>Person</option><option value="b" ${r.bot ? 'selected' : ''}>Computer</option></select></div>`).join('');
+  $('#players').querySelectorAll('[data-on]').forEach(e => e.onchange = () => { setupRows[+e.dataset.on].on = e.checked; renderSetup(); });
+  $('#players').querySelectorAll('[data-av]').forEach(e => e.onclick = () => { const r = setupRows[+e.dataset.av]; r.av = AVATARS[(AVATARS.indexOf(r.av) + 1) % AVATARS.length]; renderSetup(); });
+  $('#players').querySelectorAll('[data-name]').forEach(e => e.oninput = () => { setupRows[+e.dataset.name].name = e.value; });
+  $('#players').querySelectorAll('[data-bot]').forEach(e => e.onchange = () => { setupRows[+e.dataset.bot].bot = e.value === 'b'; });
+  const lv = [['two', 'Two-step stories', 'like 2x + 3 = 19'], ['like', 'Combine like terms', 'like 4x + 5x = 72'], ['mix', 'Mixed', 'both kinds']];
+  $('#levelOpts').innerHTML = lv.map(([id, t, s]) => `<button class="opt" data-lv="${id}" aria-pressed="${setupSet.level === id}">${t}<small>${s}</small></button>`).join('');
+  $('#levelOpts').querySelectorAll('[data-lv]').forEach(e => e.onclick = () => { setupSet.level = e.dataset.lv; renderSetup(); });
+  const gl = [[3, 'Quick game', '3 decorations · about 20 min'], [4, 'Normal game', '4 decorations · about 30 min'], [6, 'Long game', 'all 6 decorations']];
+  $('#goalOpts').innerHTML = gl.map(([g, t, s]) => `<button class="opt" data-gl="${g}" aria-pressed="${setupSet.goal === g}">${t}<small>${s}</small></button>`).join('');
+  $('#goalOpts').querySelectorAll('[data-gl]').forEach(e => e.onclick = () => { setupSet.goal = +e.dataset.gl; renderSetup(); });
+  const sv = loadSaved();
+  $('#resumePanel').hidden = !sv;
+  if (sv) $('#resumeInfo').textContent = sv.players.map(p => `${p.av} ${p.name}: ${p.decor.length}/${sv.set.goal} decorations`).join(' · ');
+}
+$('#startBtn').onclick = () => {
+  const ps = setupRows.filter(r => r.on).map((r, i) => ({ name: (r.name || 'Player').trim().slice(0, 14) || 'Player', av: r.av, bot: r.bot, color: COLORS[i], pos: 0, coins: 3, decor: [], flowers: 0, lucky: false }));
+  G = { set: { ...setupSet }, players: ps, turn: 0, log: [], over: false };
+  log('Let’s play! Everyone starts with 3 coins.'); store(); enterGame();
+};
+$('#resumeBtn').onclick = () => { G = loadSaved(); if (!G) return; log('Welcome back! The game continues.'); enterGame(); };
+function show(id) { ['setup', 'play', 'over'].forEach(s => $('#' + s).hidden = s !== id); $('#menuBtn').hidden = id !== 'play'; scrollTo(0, 0); }
+$('#menuBtn').onclick = () => { if (G && !G.over) store(); G = null; closeModal(); renderSetup(); show('setup'); };
+$('#againBtn').onclick = () => { renderSetup(); show('setup'); };
+
+/* ---------------- rendering ---------------- */
+function enterGame() { G.busy = false; buildBoard(); show('play'); next(); }
+function buildBoard() {
+  const b = $('#board'); b.querySelectorAll('.tile').forEach(t => t.remove());
+  TILES.forEach((ty, i) => {
+    const d = document.createElement('div'); d.className = 'tile ' + ty; d.id = 'tile' + i;
+    d.style.gridRow = POS[i][0]; d.style.gridColumn = POS[i][1];
+    d.innerHTML = `<span aria-hidden="true">${TINFO[ty][0]}</span><span class="lb">${TINFO[ty][1]}</span><span class="toks"></span>`;
+    d.title = TINFO[ty][1]; b.appendChild(d);
+  });
+}
+function renderTokens() {
+  document.querySelectorAll('.tile .toks').forEach(t => t.innerHTML = '');
+  G.players.forEach((p, i) => {
+    const t = $('#tile' + p.pos + ' .toks');
+    if (t) t.insertAdjacentHTML('beforeend', `<span class="tok${i === G.turn ? ' now' : ''}" style="background:${p.color}" title="${esc(p.name)}">${p.av}</span>`);
+  });
+}
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+function houseSVG(p) {
+  const D = new Set(p.decor), fl = Math.min(p.flowers, 10);
+  let s = `<svg viewBox="0 0 160 112" role="img" aria-label="${esc(p.name)}’s house with ${p.decor.length} decorations"><rect y="92" width="160" height="20" fill="#7cc26a"/>`;
+  if (D.has('tree')) s += `<rect x="129" y="58" width="7" height="36" fill="#8a5a3a"/><circle cx="132" cy="52" r="17" fill="#4f9d58"/><circle cx="125" cy="49" r="3" fill="#e85d75"/><circle cx="138" cy="56" r="3" fill="#e85d75"/><circle cx="131" cy="42" r="3" fill="#e85d75"/>`;
+  s += `<rect x="96" y="20" width="10" height="18" fill="#a0715a"/>`;
+  s += `<rect x="30" y="48" width="84" height="46" fill="#fff6e3" stroke="#7b5b3a" stroke-width="2"/><polygon points="22,51 72,16 122,51" fill="${p.color}" stroke="#7b5b3a" stroke-width="2"/>`;
+  if (D.has('lights')) s += [0, 1, 2, 3, 4, 5, 6, 7, 8].map(i => { const x = 26 + i * 11.5, y = i <= 4 ? 49 - i * 7.6 : 49 - (8 - i) * 7.6; return `<circle cx="${x}" cy="${y + 2}" r="2.6" fill="${['#ffc93c', '#e85d75', '#3d8bd9', '#4bb07a'][i % 4]}"/>`; }).join('');
+  s += `<rect x="38" y="58" width="18" height="14" fill="#bfe3ff" stroke="#7b5b3a" stroke-width="1.5"/><rect x="88" y="58" width="18" height="14" fill="#bfe3ff" stroke="#7b5b3a" stroke-width="1.5"/>`;
+  if (D.has('cat')) s += `<text x="40" y="70" font-size="12">🐱</text>`;
+  if (D.has('flowers')) s += `<rect x="36" y="72" width="22" height="4" fill="#8a5a3a"/><rect x="86" y="72" width="22" height="4" fill="#8a5a3a"/>` + [39, 45, 51, 56, 89, 95, 101, 106].map((x, i) => `<circle cx="${x}" cy="71" r="2.6" fill="${i % 2 ? '#ffc93c' : '#e85d75'}"/>`).join('');
+  s += D.has('door') ? `<rect x="64" y="68" width="16" height="26" rx="2" fill="#d9534f" stroke="#7b5b3a" stroke-width="1.5"/><circle cx="76" cy="82" r="1.6" fill="#ffc93c"/>` : `<rect x="64" y="68" width="16" height="26" fill="#b58a5c" stroke="#7b5b3a" stroke-width="1.5"/>`;
+  if (D.has('fence')) { for (let x = 4; x < 158; x += 8) if (x < 58 || x > 84) s += `<rect x="${x}" y="88" width="5" height="16" rx="1" fill="#f3e3c3" stroke="#a07c52" stroke-width=".8"/>`; s += `<rect x="2" y="93" width="56" height="3" fill="#d9c09a"/><rect x="86" y="93" width="72" height="3" fill="#d9c09a"/>`; }
+  for (let i = 0; i < fl; i++) { const x = 8 + i * 15 + (i > 3 ? 60 : 0); if (x > 155) break; s += `<circle cx="${x}" cy="106" r="3.4" fill="${['#e85d75', '#ffc93c', '#b57edc'][i % 3]}"/><circle cx="${x}" cy="106" r="1.3" fill="#fff6e3"/>`; }
+  return s + '</svg>';
+}
+function pcardHTML(p, i, now) {
+  return `<div class="pcard${now ? ' now' : ''}" style="--pc:${p.color}"><h3><span class="tok" style="background:${p.color};width:32px;height:32px">${p.av}</span>${esc(p.name)}${p.bot ? ' <small style="font-size:12px;color:var(--soft)">computer</small>' : ''}</h3>
+    <div class="stats"><span>🪙 ${p.coins}</span><span>🌸 ${p.flowers}</span>${p.lucky ? '<span title="Next problem pays double">🍀</span>' : ''}</div>
+    ${houseSVG(p)}<div class="prog">Decorations: ${p.decor.length} / ${G.set.goal} ${p.decor.map(id => DECOR.find(d => d.id === id).ic).join('')}</div></div>`;
+}
+function renderSide() { $('#side').innerHTML = G.players.map((p, i) => pcardHTML(p, i, i === G.turn)).join(''); }
+function renderAll() { renderTokens(); renderSide(); const p = cur(); $('#turnLbl').innerHTML = `${p.av} ${esc(p.name)}’s turn`; $('#rollBtn').disabled = G.busy || p.bot; $('#rollBtn').hidden = p.bot; renderLog(); }
+function log(m) { G.log.unshift(m); G.log = G.log.slice(0, 3); renderLog(); }
+function renderLog() { const l = $('#log'); if (l && G) l.innerHTML = G.log.map((m, i) => `<p style="opacity:${1 - i * .3}">${esc(m)}</p>`).join(''); }
+const PIPS = { 1: [4], 2: [0, 8], 3: [0, 4, 8], 4: [0, 2, 6, 8], 5: [0, 2, 4, 6, 8], 6: [0, 2, 3, 5, 6, 8] };
+function face(n) { $('#die').querySelectorAll('i').forEach((e, i) => e.classList.toggle('on', PIPS[n].includes(i))); $('#die').setAttribute('aria-label', 'Die shows ' + n); }
+
+/* ---------------- turn flow ---------------- */
+async function next() {
+  if (!G || G.over) return;
+  G.busy = false; renderAll();
+  const p = cur();
+  if (p.bot) { G.busy = true; renderAll(); await wait(900); if (G && cur() === p) doRoll(); }
+  else $('#rollBtn').focus({ preventScroll: true });
+}
+$('#rollBtn').onclick = () => { if (G && !G.busy && !cur().bot) doRoll(); };
+async function doRoll() {
+  const g0 = G, p = cur(); G.busy = true; renderAll();
+  const die = $('#die'); die.classList.add('roll');
+  for (let i = 0; i < 8; i++) { face(R(1, 6)); await wait(70); }
+  const n = R(1, 6); face(n); die.classList.remove('roll');
+  log(`${p.name} rolled ${n}.`);
+  await wait(300);
+  await moveSteps(p, n);
+  if (G !== g0) return;
+  await land(p);
+  if (G !== g0 || G.over) return;
+  G.turn = (G.turn + 1) % G.players.length; store(); next();
+}
+async function moveSteps(p, n) {
+  for (let i = 0; i < n; i++) {
+    p.pos = (p.pos + 1) % TILES.length;
+    if (p.pos === 0 && i < n - 1) { p.coins += 2; log(`${p.name} passed Start: +2 coins.`); renderSide(); }
+    renderTokens(); await wait(260);
+  }
+}
+async function land(p) {
+  const ty = TILES[p.pos];
+  if (ty === 'prob' || ty === 'chal') { if (p.bot) await botProblem(p, ty === 'chal'); else await humanProblem(p, ty === 'chal'); }
+  else if (ty === 'gift') { const g = await giftCard(p); if (g && g.move) { await moveSteps(p, g.move); await land(p); } }
+  else if (ty === 'market' || ty === 'start') await shop(p);
+  else if (ty === 'bee') { p.coins += 2; log(`${p.name} found honey: +2 coins! 🐝`); renderSide(); await wait(700); }
+  renderSide();
+}
+function reward(p, chal, perfect, hints) {
+  let c = (chal ? 5 : 3) - hints; if (c < 1) c = 1;
+  if (perfect) c += 1;
+  if (p.lucky) { c *= 2; p.lucky = false; }
+  p.coins += c; if (perfect) p.flowers++;
+  return c;
+}
+
+/* ---------------- modal helpers ---------------- */
+const modal = $('#modal'), mbox = $('#mbox');
+let modalDone = null;
+function openModal(html) { mbox.innerHTML = html; modal.hidden = false; }
+function closeModal() { modal.hidden = true; mbox.innerHTML = ''; }
+const untilDone = () => new Promise(r => { modalDone = r; });
+function finish(v) { const r = modalDone; modalDone = null; closeModal(); if (r) r(v); }
+
+/* ---------------- human problem ---------------- */
+let pz = null, pzPlayer = null;
+const STEPS = ['Read', 'Equation', 'Solve', 'Check', 'Answer'];
+async function humanProblem(p, chal) {
+  pz = makeProblem(chal); pzPlayer = p;
+  renderPz(); const r = await untilDone(); pz = null; return r;
+}
+const CLUES = /\b(each|every|per|in total|total|altogether|more than|fewer than|times as many|times as long|times|left|equally|share|splits|together)\b/gi;
+function storyHTML(clickable) {
+  const parts = pz.text.split(/(\[\w+\])/);
+  return parts.map(s => {
+    const m = s.match(/^\[(\w+)\]$/);
+    if (m) { const used = Object.values(pz.fill).includes(m[1]); return `<button class="num${used ? ' used' : ''}" data-num="${m[1]}" ${clickable ? '' : 'disabled'}>${F(pz.v[m[1]])}</button>`; }
+    return esc(s).replace(CLUES, '<mark class="clue">$1</mark>');
+  }).join('');
+}
+function renderPz(msg = '', cls = '') {
+  const p = pzPlayer, v = pz.v;
+  let h = `<div class="mhead"><span class="tok" style="background:${p.color};width:36px;height:36px">${p.av}</span><h3 style="font-size:22px">${esc(p.name)}</h3>
+    <span class="badge${pz.chal ? ' chal' : ''}">${pz.chal ? '⭐ Star problem' : '🌼 Word problem'}</span>
+    <div class="dots">${STEPS.map((s, i) => `<span class="${i === pz.step ? 'on' : i < pz.step ? 'done' : ''}">${i + 1}. ${s}</span>`).join('')}</div></div>`;
+  h += `<div class="story">${storyHTML(pz.step === 1)}</div>`;
+  if (pz.step === 0) {
+    h += `<p class="q">Step 1. Read carefully. What does x stand for?</p><p class="tip">Tip: x is always the thing the question asks for. Look at the last sentence.</p><div class="choices">` +
+      pz.means.map((o, i) => `<button class="choice" data-mean="${i}">x = ${esc(o.m)}</button>`).join('') + '</div>';
+  } else if (pz.step === 1) {
+    h += `<p class="q">Step 2. Build the equation from the story.</p><p class="tip">Tap a box, then tap the matching number in the story.${pz.chal ? ' On a ⭐ star problem, also choose + or −, and watch out: one number is not needed!' : ''}</p><div class="eqb">`;
+    skel(pz.k).forEach(part => {
+      if (typeof part === 'string') h += `<span class="t">${part}</span>`;
+      else if (part.slot) { const f = pz.fill[part.slot]; h += `<span class="slotw"><button class="slot${pz.sel === part.slot ? ' sel' : ''}${f ? ' full' : ''}${pz.wrong && pz.wrong.includes(part.slot) ? ' wrong' : ''}" data-slot="${part.slot}">${f ? F(v[f]) : '?'}</button><small>${esc(pz.t.lab[part.slot])}</small></span>`; }
+      else if (pz.chal) h += `<button class="opb" data-op="${part.op}">${pz.op[part.op] || '?'}</button>`;
+      else h += `<span class="t">${part.op}</span>`;
+    });
+    h += `</div><div class="row"><button class="btn green" data-act="checkEq">Check my equation</button><button class="btn ghost" data-act="hint">💡 Hint</button></div>`;
+  } else if (pz.step === 2) {
+    const s = pz.steps[pz.sub];
+    h += `<p class="q">Step 3. Solve it.</p><p class="line">${eqText(pz.k, v)}</p>`;
+    for (let i = 0; i < pz.sub; i++) h += `<p class="line">${pz.steps[i].pre}${F(pz.steps[i].ans)}${pz.steps[i].post}</p>`;
+    h += `<p class="ins">${s.ins}</p><p class="line">${s.pre}<input class="ans" id="pin" autocomplete="off" inputmode="text" aria-label="Your answer">${s.post}</p>
+      <div class="row"><button class="btn green" data-act="solve">OK</button><button class="btn ghost" data-act="hint">💡 Hint</button></div>`;
+  } else if (pz.step === 3) {
+    const c = checkOf(pz.k, v, v.x);
+    h += `<p class="q">Step 4. Check back: put x = ${F(v.x)} into the equation.</p><p class="line">${eqText(pz.k, v)}</p>
+      <p class="line">${c.e} = <input class="ans" id="pin" autocomplete="off" inputmode="text" aria-label="Value of the left side"></p><p class="tip">Is it the same as ${F(c.t)}?</p>
+      <div class="row"><button class="btn green" data-act="check">OK</button><button class="btn ghost" data-act="hint">💡 Hint</button></div>`;
+  } else if (pz.step === 4) {
+    h += `<p class="q">Step 5. Answer the question in a sentence.</p><div class="choices">` + pz.answers.map((o, i) => `<button class="choice" data-ansopt="${i}">${esc(o.s)}</button>`).join('') + '</div>';
+  } else {
+    const perfect = pz.mistakes === 0 && pz.hints === 0, c = checkOf(pz.k, v, v.x);
+    h += `<div class="sol"><p>x = ${esc(pz.t.means[0])}</p><p>${eqText(pz.k, v)}</p>${pz.steps.map(s => `<p>${s.pre}${F(s.ans)}${s.post}</p>`).join('')}<p>Check: ${c.e} = ${F(c.t)} ✓</p><p><b>${esc(pz.t.ans(v.x))}</b></p></div>
+      <p class="reward">+${pz.coins} coins 🪙${perfect ? ' and a flower 🌸 (perfect!)' : ''}</p>
+      <div class="row"><button class="btn green" data-act="collect">Collect and continue</button></div>`;
+  }
+  h += `<p class="fb ${cls}" id="pfb">${msg}</p>`;
+  openModal(h);
+  const pin = $('#pin'); if (pin) { pin.focus(); pin.onkeydown = e => { if (e.key === 'Enter') mbox.querySelector('[data-act=solve],[data-act=check]').click(); }; }
+}
+function pzMiss(text, el) { pz.mistakes++; const fb = $('#pfb'); fb.textContent = text; fb.className = 'fb bad'; if (el) { el.classList.remove('shake'); void el.offsetWidth; el.classList.add('shake'); } }
+mbox.addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b || !pz || !pzPlayer || b.disabled) return;
+  const v = pz.v;
+  if (b.dataset.mean !== undefined) {
+    const o = pz.means[+b.dataset.mean];
+    if (!o.ok) return pzMiss('Not quite. Read the question at the end again: what are we trying to find?', b);
+    pz.step = 1; return renderPz('Yes! Now turn the story into an equation.', 'good');
+  }
+  if (b.dataset.slot) { pz.sel = pz.sel === b.dataset.slot ? null : b.dataset.slot; if (pz.fill[b.dataset.slot] && pz.sel === null) delete pz.fill[b.dataset.slot]; pz.wrong = null; return renderPz(); }
+  if (b.dataset.num) {
+    let slot = pz.sel || skel(pz.k).find(x => x.slot && !pz.fill[x.slot])?.slot;
+    if (!slot) return;
+    pz.fill[slot] = b.dataset.num; pz.sel = skel(pz.k).find(x => x.slot && !pz.fill[x.slot])?.slot || null; pz.wrong = null; return renderPz();
+  }
+  if (b.dataset.op) { pz.op[b.dataset.op] = pz.op[b.dataset.op] === '+' ? '−' : '+'; return renderPz(); }
+  const act = b.dataset.act;
+  if (act === 'checkEq') {
+    const slots = skel(pz.k).filter(x => x.slot);
+    if (slots.some(x => !pz.fill[x.slot])) return pzMiss('Fill every box first.');
+    pz.wrong = slots.filter(x => v[pz.fill[x.slot]] !== slotVal(v, x.slot)).map(x => x.slot);
+    const badOp = pz.chal && skel(pz.k).some(x => x.op && pz.op[x.op] !== x.op);
+    if (pz.wrong.length || badOp) {
+      const msg = pz.wrong.length ? 'Look again at: ' + pz.wrong.map(s => '“' + pz.t.lab[s] + '”').join(', ') + '. Which number in the story means that?' : 'The numbers are right! Now check the sign: does the story add or take away?';
+      pz.mistakes++; renderPz(msg, 'bad'); return;
+    }
+    pz.step = 2; pz.sub = 0; return renderPz('Great equation! ' + eqText(pz.k, v), 'good');
+  }
+  if (act === 'hint') {
+    pz.hints++;
+    const hints = { 1: 'The number next to “each”, “per” or “every” (or “times”) goes in front of x. The total goes after the = sign.', 2: pz.steps[pz.sub] && pz.steps[pz.sub].hint, 3: 'Multiply or divide first, then add or subtract.' };
+    const fb = $('#pfb'); fb.textContent = '💡 ' + hints[pz.step]; fb.className = 'fb'; return;
+  }
+  if (act === 'solve') {
+    const s = pz.steps[pz.sub], val = num($('#pin').value);
+    if (Number.isNaN(val)) return $('#pin').focus();
+    if (val !== rd(s.ans)) return pzMiss('Not quite. ' + s.ins + ' Try again, or tap 💡 for help.', $('#pin'));
+    pz.sub++; if (pz.sub >= pz.steps.length) { pz.step = 3; return renderPz(`x = ${F(v.x)}. Now prove it!`, 'good'); }
+    return renderPz('Correct! One more step.', 'good');
+  }
+  if (act === 'check') {
+    const c = checkOf(pz.k, v, v.x), val = num($('#pin').value);
+    if (Number.isNaN(val)) return $('#pin').focus();
+    if (val !== rd(c.val)) return pzMiss('Recalculate the left side carefully: multiply first, then add or subtract.', $('#pin'));
+    pz.step = 4; return renderPz(`${F(c.val)} = ${F(c.t)} ✓ It works!`, 'good');
+  }
+  if (b.dataset.ansopt !== undefined) {
+    const o = pz.answers[+b.dataset.ansopt];
+    if (!o.ok) return pzMiss('Does that sentence answer the question, with the right number?', b);
+    pz.coins = reward(pzPlayer, pz.chal, pz.mistakes === 0 && pz.hints === 0, pz.hints);
+    log(`${pzPlayer.name} solved a problem: +${pz.coins} coins.`);
+    pz.step = 5; return renderPz();
+  }
+  if (act === 'collect') { const r = { coins: pz.coins }; pzPlayer = null; finish(r); }
+});
+
+/* ---------------- computer player ---------------- */
+async function botProblem(p, chal) {
+  pz = null; const q = makeProblem(chal), v = q.v;
+  const wrong = Math.random() < 0.3;
+  let lines = [`x = ${q.t.means[0]}`, eqText(q.k, v)], ansX = v.x, badLine = -1;
+  const s1 = q.steps[0];
+  if (wrong) {
+    const slip = pick([-2, -1, 1, 2]);
+    const r1 = s1.ans + slip;
+    lines.push(`${s1.pre}${F(r1)}${s1.post}`); badLine = 2;
+    ansX = q.k === 'split' ? r1 * v.n : q.k === 'left' ? rd(r1 / -v.a) : ['combine', 'together', 'rect'].includes(q.k) ? rd((v.T ?? v.P) / r1) : rd(r1 / v.a);
+    lines.push(`x = ${F(ansX)}`);
+  } else q.steps.forEach(s => lines.push(`${s.pre}${F(s.ans)}${s.post}`));
+  lines.push(q.t.ans(F(ansX)));
+  const hum = humans().length > 0;
+  const head = `<div class="mhead"><span class="tok" style="background:${p.color};width:36px;height:36px">${p.av}</span><h3 style="font-size:22px">${esc(p.name)} is solving</h3><span class="badge${chal ? ' chal' : ''}">${chal ? '⭐ Star problem' : '🌼 Word problem'}</span></div>`;
+  const story = `<div class="story">${esc(q.text).replace(/\[(\w+)\]/g, (m, k2) => `<b class="num" style="display:inline-block">${F(v[k2])}</b>`).replace(CLUES, '<mark class="clue">$1</mark>')}</div>`;
+  let shown = [];
+  const draw = extra => openModal(head + story + `<div class="sol" id="botsol">${shown.map(l => `<p>${esc(l)}</p>`).join('') || '<p>Thinking… 🤔</p>'}</div>` + (extra || ''));
+  draw(); await wait(1000);
+  for (const l of lines) { shown.push(l); draw(); await wait(650); }
+  let msg;
+  if (hum) {
+    draw(`<p class="q">Did ${esc(p.name)} get it right? Check back to find out!</p><div class="row"><button class="btn green" data-judge="ok">✓ Correct</button><button class="btn" style="background:var(--bad);color:#fff;box-shadow:0 4px 0 #9e322f" data-judge="bad">✗ There is a mistake</button></div>`);
+    const said = await new Promise(r => { mbox.querySelectorAll('[data-judge]').forEach(b => b.onclick = () => r(b.dataset.judge)); });
+    const right = (said === 'bad') === wrong;
+    if (right) { humans().forEach(h => h.coins++); msg = `Sharp eyes! ${wrong ? 'There was a mistake.' : 'It was correct.'} Every person playing gets +1 coin 🪙.`; }
+    else msg = wrong ? 'Oops, there WAS a mistake. Check back next time!' : 'Actually it was correct. Checking back shows it.';
+  }
+  let c = 0;
+  if (!wrong) c = reward(p, chal, true, 0);
+  const ck = checkOf(q.k, v, ansX), real = checkOf(q.k, v, v.x);
+  shown = lines.map((l, i) => i === badLine ? `${l}   ← mistake` : l);
+  const extra = `<div class="sol"><p>Check back with x = ${F(ansX)}: ${ck.e} = ${F(ck.val)} ${rd(ck.val) === rd(ck.t) ? '✓' : `✗ (should be ${F(ck.t)})`}</p>${wrong ? `<p>Correct answer: <b>${esc(q.t.ans(v.x))}</b> (check: ${real.e} = ${F(real.t)} ✓)</p>` : ''}</div>
+    ${msg ? `<p class="fb ${msg.startsWith('Sharp') ? 'good' : 'bad'}">${msg}</p>` : ''}<p class="reward">${wrong ? `${esc(p.name)} gets no coins this time.` : `${esc(p.name)} gets +${c} coins.`}</p>
+    <div class="row"><button class="btn green" id="botOk">Continue</button></div>`;
+  draw(extra);
+  log(wrong ? `${p.name} made a mistake: no coins.` : `${p.name} solved it: +${c} coins.`);
+  renderSide();
+  if (hum) await new Promise(r => { $('#botOk').onclick = r; $('#botOk').focus(); }); else await wait(900);
+  closeModal();
+}
+
+/* ---------------- gift cards ---------------- */
+async function giftCard(p) {
+  const g = pick(GIFTS);
+  openModal(`<div class="mhead"><h3 style="font-size:22px">${p.av} ${esc(p.name)} draws a gift card</h3></div><div class="card"><b>${g.t}</b>${g.d}</div><div class="row" style="justify-content:center"><button class="btn green" id="giftOk">OK</button></div>`);
+  if (g.f) g.f(p);
+  log(`${p.name}: ${g.t}`); renderSide();
+  if (p.bot) { await wait(1500); } else await new Promise(r => { $('#giftOk').onclick = r; $('#giftOk').focus(); });
+  closeModal(); return g;
+}
+
+/* ---------------- market ---------------- */
+async function shop(p) {
+  const tryWin = () => { if (p.decor.length >= G.set.goal) { G.over = true; clearSaved(); closeModal(); gameOver(p); return true; } return false; };
+  if (p.bot) {
+    const items = DECOR.filter(d => !p.decor.includes(d.id)).sort((a, b) => a.c - b.c);
+    for (const d of items) if (p.coins >= d.c) { p.coins -= d.c; p.decor.push(d.id); log(`${p.name} bought ${d.n} ${d.ic}.`); renderSide(); if (tryWin()) return; }
+    openModal(`<div class="card" style="background:linear-gradient(160deg,#ffe6c7,#ffd39b);color:#4d3520"><b>🛒 Market</b>${esc(p.name)} ${p.decor.length ? 'decorates the house.' : 'looks around.'}</div>`);
+    await wait(1100); closeModal(); return;
+  }
+  return new Promise(res => {
+    const draw = (msg = '') => {
+      openModal(`<div class="mhead"><h3 style="font-size:22px">🛒 Market · ${p.av} ${esc(p.name)}</h3><span class="badge">🪙 ${p.coins} coins</span></div>
+        <p class="tip">Decorate your house! You need ${G.set.goal} decorations to win. You have ${p.decor.length}.</p>
+        <div class="shop">${DECOR.map(d => { const own = p.decor.includes(d.id); return `<div class="item${own ? ' own' : ''}"><div class="ic">${d.ic}</div><b>${d.n}</b><div>🪙 ${d.c}</div>
+          ${own ? '<div style="font-weight:800;color:var(--ok)">✓ yours</div>' : `<button class="btn" style="margin-top:6px;min-height:40px;padding:6px 14px" data-buy="${d.id}" ${p.coins < d.c ? 'disabled' : ''}>Buy</button>`}</div>`; }).join('')}</div>
+        <p class="fb good">${msg}</p><div class="row"><button class="btn green" id="shopDone">Done</button></div>`);
+      mbox.querySelectorAll('[data-buy]').forEach(b => b.onclick = () => {
+        const d = DECOR.find(x => x.id === b.dataset.buy); if (p.coins < d.c) return;
+        p.coins -= d.c; p.decor.push(d.id); log(`${p.name} bought ${d.n} ${d.ic}.`); renderSide();
+        if (tryWin()) return res(); draw(`${d.ic} ${d.n} added to your house!`);
+      });
+      $('#shopDone').onclick = () => { closeModal(); res(); };
+    };
+    draw();
+  });
+}
+
+/* ---------------- game over ---------------- */
+function gameOver(w) {
+  $('#winTitle').textContent = `${w.av} ${w.name} wins!`;
+  $('#winMsg').textContent = `The first house with ${G.set.goal} decorations. Great problem solving, everyone!`;
+  $('#winSide').innerHTML = G.players.slice().sort((a, b) => b.decor.length - a.decor.length || b.flowers - a.flowers).map(p => pcardHTML(p, 0, p === w)).join('');
+  show('over');
+  if (!matchMedia('(prefers-reduced-motion: reduce)').matches) for (let i = 0; i < 40; i++) {
+    const c = document.createElement('span'); c.className = 'confetti'; c.textContent = pick(['🌸', '🌼', '⭐', '🌷', '🪙']);
+    c.style.left = R(0, 98) + 'vw'; c.style.animationDuration = R(25, 50) / 10 + 's'; c.style.animationDelay = R(0, 15) / 10 + 's';
+    document.body.appendChild(c); setTimeout(() => c.remove(), 7000);
+  }
+}
+addEventListener('pagehide', () => { if (G && !G.over) store(); });
+
+window.__wg = { get G() { return G; }, get pz() { return pz; } };
+renderSetup();
+}
+</script>
+</body>
+</html>
