@@ -211,6 +211,11 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 .dots+.mini{margin-left:8px}
 .backrow{margin-top:6px}
 .backrow .btn{min-height:40px;padding:6px 14px;font-size:15px}
+.pot{display:inline-flex;align-items:center;gap:6px;background:light-dark(#fff3c4,#3b3417);border-radius:99px;padding:3px 12px 3px 8px;font-weight:800;font-size:13px}
+.potc i{font-style:normal;font-size:17px;transition:filter .3s,opacity .3s}
+.potc i.lost{filter:grayscale(1);opacity:.3}
+.pot.hit{animation:shake .4s}
+.potl{color:light-dark(#7a5500,#ffd76a)}
 @media(max-width:940px){.game{grid-template-columns:minmax(0,1fr)}.board{max-width:640px;margin:0 auto;width:100%}}
 @media(max-width:600px){.hero{grid-template-columns:minmax(0,1fr)}.hero svg{max-height:170px}.prow{grid-template-columns:auto 52px minmax(0,1fr)}.prow select{grid-column:2/4}
   .tile .lb{display:none}.logbox{display:none}.board{padding:9px;gap:5px;border-width:8px}.tray{width:84px}.dwrap{width:56px;height:56px}
@@ -302,7 +307,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
   <div class="panel">
     <h3>How to play</h3>
     <div class="legend"><span>🌼 Problem · 3 coins</span><span>⭐ Star · 5 coins</span><span>🎁 Gift card</span><span>🛒 Market</span><span>🏡 Start · +2</span><span>🐝 Bee · +2</span></div>
-    <p class="rules"><b>🎲 Roll</b> and walk around the garden path. <b>🌼 Flower space:</b> solve a word problem (3 coins). <b>⭐ Star space:</b> a harder problem (5 coins). Solving with no mistakes and no hints earns +1 coin and a flower for your garden. <b>🎁 Gift:</b> draw a surprise card. <b>🛒 Market</b> and <b>🏡 Start:</b> buy decorations. <b>🐝 Bee:</b> +2 coins. Passing Start gives +2 coins.</p>
+    <p class="rules"><b>🎲 Roll</b> and walk around the garden path. <b>🌼 Flower space:</b> solve a word problem (3 coins). <b>⭐ Star space:</b> a harder problem (5 coins). <b>Every mistake or hint costs 1 coin</b>, so think before you tap! Solving with no mistakes and no hints earns +1 bonus coin and a flower for your garden. <b>🎁 Gift:</b> draw a surprise card. <b>🛒 Market</b> and <b>🏡 Start:</b> buy decorations. <b>🐝 Bee:</b> +2 coins. Passing Start gives +2 coins.</p>
     <p class="rules"><b>Every problem has 5 steps:</b> Read (what is x?) → Build the equation from the story → Solve → Check back → Answer in a sentence. Online, everyone watches the player who is solving, live.</p>
     <div class="row"><button class="btn green" id="startBtn" style="font-size:20px">Start the game 🌱</button></div>
   </div>
@@ -547,7 +552,7 @@ function handle(m, from) {
   switch (m.t) {
     case 'roll': if (cur().owner === from && !G.busy && !G.view) doRoll(); break;
     case 'pzSync': if (viewOf('pz', from) && m.id === G.view.id && m.snap && typeof m.snap === 'object') { G.view.snap = m.snap; sync(); } break;
-    case 'pzDone': if (viewOf('pz', from) && m.id === G.view.id) resolveWait('pz', { perfect: !!m.perfect, hints: Math.max(0, +m.hints || 0) }); break;
+    case 'pzDone': if (viewOf('pz', from) && m.id === G.view.id) resolveWait('pz', { mistakes: Math.max(0, +m.mistakes || 0), hints: Math.max(0, +m.hints || 0) }); break;
     case 'giftOk': if (viewOf('gift', from)) resolveWait('gift'); break;
     case 'buy': if (viewOf('shop', from)) buy(G.view.pi, String(m.id)); break;
     case 'shopDone': if (viewOf('shop', from)) resolveWait('shop'); break;
@@ -887,10 +892,13 @@ function storyHTML(z, clickable) {
     return esc(s).replace(CLUES, '<mark class="clue">$1</mark>');
   }).join('');
 }
-function previewCoins(p, z) { let c = (z.chal ? 5 : 3) - z.hints; if (c < 1) c = 1; if (z.mistakes === 0 && z.hints === 0) c++; if (p.lucky) c *= 2; return c; }
+const coinsFor = (chal, mistakes, hints) => { const base = chal ? 5 : 3, c = Math.max(0, base - mistakes - hints); return mistakes === 0 && hints === 0 ? c + 1 : c; };
+function previewCoins(p, z) { const c = coinsFor(z.chal, z.mistakes, z.hints); return p.lucky ? c * 2 : c; }
+function potHTML(z) { const base = z.chal ? 5 : 3, left = Math.max(0, base - z.mistakes - z.hints);
+  return `<span class="potc">${Array.from({ length: base }, (_, i) => `<i class="${i < left ? '' : 'lost'}">🪙</i>`).join('')}</span><span class="potl">${left ? left + ' coin' + (left > 1 ? 's' : '') + ' to win' : 'no coins left'}</span>`; }
 function drawPz(z, p, ro) {
   const v = z.v, dis = ro ? 'disabled' : '';
-  let h = headHTML(p, z.chal, `<div class="dots">${STEPS.map((s, i) => `<span class="${i === z.step ? 'on' : i < z.step ? 'done' : ''}">${i + 1}. ${s}</span>`).join('')}</div>`);
+  let h = headHTML(p, z.chal, `<span class="pot" id="pot" title="Each mistake or hint costs 1 coin">${potHTML(z)}</span><div class="dots">${STEPS.map((s, i) => `<span class="${i === z.step ? 'on' : i < z.step ? 'done' : ''}">${i + 1}. ${s}</span>`).join('')}</div>`);
   if (ro) h += `<p class="wait" style="margin:0 0 8px">👀 You are watching ${esc(p.name)} solve. Solve it in your head too!</p>`;
   h += `<div class="story">${storyHTML(z, !ro && z.step === 1)}</div>`;
   if (z.step === 0) {
@@ -904,24 +912,25 @@ function drawPz(z, p, ro) {
       else if (z.chal) h += `<button class="opb" data-op="${part.op}" ${dis}>${z.op[part.op] || '?'}</button>`;
       else h += `<span class="t">${part.op}</span>`;
     });
-    h += `</div>` + (ro ? '' : `<div class="row"><button class="btn green" data-act="checkEq">Check my equation</button><button class="btn ghost" data-act="hint">💡 Hint</button></div>`);
+    h += `</div>` + (ro ? '' : `<div class="row"><button class="btn green" data-act="checkEq">Check my equation</button><button class="btn ghost" data-act="hint">💡 Hint (−1 🪙)</button></div>`);
   } else if (z.step === 2) {
     const s = z.steps[z.sub];
     h += `<p class="q">Step 3. Solve it.</p><p class="line">${eqText(z.k, v)}</p>`;
     for (let i = 0; i < z.sub; i++) h += `<p class="line">${z.steps[i].pre}${F(z.steps[i].ans)}${z.steps[i].post}</p>`;
     h += `<p class="ins">${s.ins}</p><p class="line">${s.pre}${ro ? `<span class="slot" style="display:inline-block;border-style:solid">${esc(z.typed || '…')}</span>` : '<input class="ans" id="pin" autocomplete="off" inputmode="text" aria-label="Your answer">'}${s.post}</p>` +
-      (ro ? '' : `<div class="row"><button class="btn green" data-act="solve">OK</button><button class="btn ghost" data-act="hint">💡 Hint</button></div>`);
+      (ro ? '' : `<div class="row"><button class="btn green" data-act="solve">OK</button><button class="btn ghost" data-act="hint">💡 Hint (−1 🪙)</button></div>`);
   } else if (z.step === 3) {
     const c = checkOf(z.k, v, v.x);
     h += `<p class="q">Step 4. Check back: put x = ${F(v.x)} into the equation.</p><p class="line">${eqText(z.k, v)}</p>
       <p class="line">${c.e} = ${ro ? `<span class="slot" style="display:inline-block;border-style:solid">${esc(z.typed || '…')}</span>` : '<input class="ans" id="pin" autocomplete="off" inputmode="text" aria-label="Value of the left side">'}</p><p class="tip">Is it the same as ${F(c.t)}?</p>` +
-      (ro ? '' : `<div class="row"><button class="btn green" data-act="check">OK</button><button class="btn ghost" data-act="hint">💡 Hint</button></div>`);
+      (ro ? '' : `<div class="row"><button class="btn green" data-act="check">OK</button><button class="btn ghost" data-act="hint">💡 Hint (−1 🪙)</button></div>`);
   } else if (z.step === 4) {
     h += `<p class="q">Step 5. Answer the question in a sentence.</p><div class="choices">` + z.answers.map((o, i) => `<button class="choice" data-ansopt="${i}" ${dis}>${esc(o.s)}</button>`).join('') + '</div>';
   } else {
     const perfect = z.mistakes === 0 && z.hints === 0, c = checkOf(z.k, v, v.x);
     h += `<div class="sol"><p>x = ${esc(z.t.means[0])}</p><p>${eqText(z.k, v)}</p>${z.steps.map(s => `<p>${s.pre}${F(s.ans)}${s.post}</p>`).join('')}<p>Check: ${c.e} = ${F(c.t)} ✓</p><p><b>${esc(z.t.ans(v.x))}</b></p></div>
-      <p class="reward">+${z.coins} coins 🪙${perfect ? ' and a flower 🌸 (perfect!)' : ''}</p>` + (ro ? '' : `<div class="row"><button class="btn green" data-act="collect">Collect and continue</button></div>`);
+      <p class="reward">${z.coins ? `+${z.coins} coin${z.coins > 1 ? 's' : ''} 🪙${perfect ? ' and a flower 🌸 (perfect!)' : ''}` : 'No coins this time 😕'}</p>
+      <p class="tip">${perfect ? 'No mistakes and no hints. Brilliant!' : z.coins ? `${z.mistakes} mistake${z.mistakes === 1 ? '' : 's'} and ${z.hints} hint${z.hints === 1 ? '' : 's'} cost you ${(z.chal ? 5 : 3) - Math.max(0, (z.chal ? 5 : 3) - z.mistakes - z.hints)} coin${(z.mistakes + z.hints) === 1 ? '' : 's'}. Read carefully before you tap!` : 'Too many guesses or hints. Slow down and think, then every coin is yours next time!'}</p>` + (ro ? '' : `<div class="row"><button class="btn green" data-act="collect">Collect and continue</button></div>`);
   }
   h += `<p class="fb ${z.cls || ''}" id="pfb">${esc(z.msg || '')}</p>`;
   if (!ro && z.step >= 1 && z.step <= 4) h += `<div class="row backrow"><button class="btn ghost" data-act="back">← Previous step</button></div>`;
@@ -933,7 +942,7 @@ function drawPz(z, p, ro) {
 let snapT = null;
 function pushSnapSoon() { clearTimeout(snapT); snapT = setTimeout(pushSnap, 250); }
 function redraw(msg, cls) { const z = localPz; z.msg = msg || ''; z.cls = cls || ''; drawPz(z, G.players[G.view.pi], false); pushSnap(); }
-function pzMiss(text, el) { const z = localPz; z.mistakes++; z.msg = text; z.cls = 'bad'; const fb = $('#pfb'); fb.textContent = text; fb.className = 'fb bad'; if (el) { el.classList.remove('shake'); void el.offsetWidth; el.classList.add('shake'); } pushSnap(); }
+function pzMiss(text, el) { const z = localPz; z.mistakes++; z.msg = text; z.cls = 'bad'; const fb = $('#pfb'); fb.textContent = text; fb.className = 'fb bad'; const pot = $('#pot'); if (pot) { pot.innerHTML = potHTML(z); pot.classList.remove('hit'); void pot.offsetWidth; pot.classList.add('hit'); } if (el) { el.classList.remove('shake'); void el.offsetWidth; el.classList.add('shake'); } pushSnap(); }
 mbox.addEventListener('click', e => {
   const b = e.target.closest('button'); const z = localPz;
   if (!b || b.disabled || !z || !G || !G.view || G.view.k !== 'pz' || !mine(G.view.pi) || G.view.id !== z.id) return;
@@ -972,7 +981,7 @@ mbox.addEventListener('click', e => {
   if (act === 'hint') {
     z.hints++;
     const hints = { 1: 'The number next to “each”, “per” or “every” (or “times”) goes in front of x. The total goes after the = sign.', 2: z.steps[z.sub] && z.steps[z.sub].hint, 3: 'Multiply or divide first, then add or subtract.' };
-    z.msg = '💡 ' + hints[z.step]; z.cls = ''; const fb = $('#pfb'); fb.textContent = z.msg; fb.className = 'fb'; pushSnap(); return;
+    z.msg = '💡 ' + hints[z.step] + ' (−1 coin)'; z.cls = ''; const pot = $('#pot'); if (pot) pot.innerHTML = potHTML(z); const fb = $('#pfb'); fb.textContent = z.msg; fb.className = 'fb'; pushSnap(); return;
   }
   if (act === 'solve') {
     const s = z.steps[z.sub], val = num($('#pin').value);
@@ -993,7 +1002,7 @@ mbox.addEventListener('click', e => {
     if (!o.ok) return pzMiss('Does that sentence answer the question, with the right number?', b);
     z.coins = previewCoins(G.players[G.view.pi], z); z.step = 5; return redraw();
   }
-  if (act === 'collect') { b.disabled = true; send({ t: 'pzDone', id: z.id, perfect: z.mistakes === 0 && z.hints === 0, hints: z.hints }); retryLater(b); }
+  if (act === 'collect') { b.disabled = true; send({ t: 'pzDone', id: z.id, mistakes: z.mistakes, hints: z.hints }); retryLater(b); }
 });
 
 /* ---------------- gift, shop, bot views ---------------- */
@@ -1079,9 +1088,9 @@ async function land(p) {
   else if (ty === 'market' || ty === 'start') await shop(p, pi);
   else if (ty === 'bee') { p.coins += 2; log(`${p.name} found honey: +2 coins! 🐝`); sync(); await wait(800); }
 }
-function reward(p, chal, perfect, hints) {
-  let c = (chal ? 5 : 3) - hints; if (c < 1) c = 1;
-  if (perfect) c += 1;
+function reward(p, chal, mistakes, hints) {
+  const perfect = mistakes === 0 && hints === 0;
+  let c = coinsFor(chal, mistakes, hints);
   if (p.lucky) { c *= 2; p.lucky = false; }
   p.coins += c; if (perfect) p.flowers++;
   return c;
@@ -1090,9 +1099,9 @@ async function humanProblem(p, pi, chal) {
   G.vid++; G.view = { k: 'pz', pi, chal, id: G.vid, snap: null }; sync();
   let r;
   while (true) { r = await waitFor('pz', 900000); if (r || !G || G.view.k !== 'pz') break; }
-  if (!r) r = { perfect: false, hints: 0 };
-  const c = reward(p, chal, r.perfect, r.hints);
-  log(`${p.name} solved a problem: +${c} coins.`);
+  if (!r) r = { mistakes: 1, hints: 0 };
+  const c = reward(p, chal, r.mistakes, r.hints);
+  log(c ? `${p.name} solved a problem: +${c} coins.` : `${p.name} solved it, but too many mistakes: no coins.`);
   G.view = null; sync();
 }
 async function botProblem(p, pi, chal) {
@@ -1115,7 +1124,7 @@ async function botProblem(p, pi, chal) {
   if (hum.length) { G.view.stage = 'judge'; sync(); await waitFor('judge', 120000); }
   const ck = checkOf(q.k, v, ansX), real = checkOf(q.k, v, v.x);
   G.players.forEach(h => { if (!h.bot && h.owner in G.view.judged && ((G.view.judged[h.owner] === 'bad') === wrong)) h.coins++; });
-  const c = wrong ? 0 : reward(p, chal, true, 0);
+  const c = wrong ? 0 : reward(p, chal, 0, 0);
   Object.assign(G.view, { stage: 'result', coins: c, ansX: F(ansX), check: `${ck.e} = ${F(ck.val)} ${rd(ck.val) === rd(ck.t) ? '✓' : '✗ (it should be ' + F(ck.t) + ')'}`, correct: `${q.t.ans(v.x)} (check: ${real.e} = ${F(real.t)} ✓)` });
   log(wrong ? `${p.name} made a mistake: no coins.` : `${p.name} solved it: +${c} coins.`);
   sync();
