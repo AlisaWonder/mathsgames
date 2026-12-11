@@ -206,6 +206,11 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 .confetti{position:fixed;top:-40px;font-size:28px;z-index:40;animation:fall linear forwards;pointer-events:none}
 @keyframes fall{to{transform:translateY(110vh) rotate(540deg)}}
 .trophy{font-size:64px;line-height:1;display:block;margin-bottom:6px;animation:hop 1.2s ease-in-out infinite}
+.floatback{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:35;font-size:18px;padding:12px 26px}
+.mini{min-height:36px!important;padding:4px 12px!important;font-size:14px;margin-left:auto}
+.dots+.mini{margin-left:8px}
+.backrow{margin-top:6px}
+.backrow .btn{min-height:40px;padding:6px 14px;font-size:15px}
 @media(max-width:940px){.game{grid-template-columns:minmax(0,1fr)}.board{max-width:640px;margin:0 auto;width:100%}}
 @media(max-width:600px){.hero{grid-template-columns:minmax(0,1fr)}.hero svg{max-height:170px}.prow{grid-template-columns:auto 52px minmax(0,1fr)}.prow select{grid-column:2/4}
   .tile .lb{display:none}.logbox{display:none}.board{padding:9px;gap:5px;border-width:8px}.tray{width:84px}.dwrap{width:56px;height:56px}
@@ -337,6 +342,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
   </div>
 </section>
 
+<button class="btn green floatback" id="floatBack" hidden>↩ Back to the card</button>
 <div class="modal" id="modal" hidden><div class="mbox" id="mbox" role="dialog" aria-modal="true"></div></div>
 <script>
 {
@@ -806,8 +812,14 @@ function bigHouse(pi) {
 
 /* ---------------- modal views (every device) ---------------- */
 const modal = $('#modal'), mbox = $('#mbox');
-function openModal(html) { mbox.innerHTML = html; modal.hidden = false; }
-function closeModal() { modal.hidden = true; mbox.innerHTML = ''; }
+let minimized = false;
+function openModal(html) {
+  mbox.innerHTML = html; modal.hidden = minimized; $('#floatBack').hidden = !minimized;
+  const mh = mbox.querySelector('.mhead');
+  if (mh && !$('#peekClose')) { mh.insertAdjacentHTML('beforeend', '<button class="btn ghost mini" id="miniBtn" title="Hide this card and look at the board">🗺️ Board</button>'); $('#miniBtn').onclick = () => { minimized = true; modal.hidden = true; $('#floatBack').hidden = false; }; }
+}
+function closeModal() { minimized = false; modal.hidden = true; mbox.innerHTML = ''; $('#floatBack').hidden = true; }
+$('#floatBack').onclick = () => { minimized = false; modal.hidden = false; $('#floatBack').hidden = true; const pin = $('#pin'); if (pin) pin.focus(); };
 let shownKey = '', localPz = null;
 function renderView() {
   if (peek !== null) return;
@@ -912,6 +924,7 @@ function drawPz(z, p, ro) {
       <p class="reward">+${z.coins} coins 🪙${perfect ? ' and a flower 🌸 (perfect!)' : ''}</p>` + (ro ? '' : `<div class="row"><button class="btn green" data-act="collect">Collect and continue</button></div>`);
   }
   h += `<p class="fb ${z.cls || ''}" id="pfb">${esc(z.msg || '')}</p>`;
+  if (!ro && z.step >= 1 && z.step <= 4) h += `<div class="row backrow"><button class="btn ghost" data-act="back">← Previous step</button></div>`;
   openModal(h);
   if (ro) return;
   const pin = $('#pin');
@@ -948,6 +961,13 @@ mbox.addEventListener('click', e => {
       return redraw(z.wrong.length ? 'Look again at: ' + z.wrong.map(s => '“' + z.t.lab[s] + '”').join(', ') + '. Which number in the story means that?' : 'The numbers are right! Now check the sign: does the story add or take away?', 'bad');
     }
     z.step = 2; z.sub = 0; z.typed = ''; return redraw('Great equation! ' + eqText(z.k, v), 'good');
+  }
+  if (act === 'back') {
+    if (z.step === 1) z.step = 0;
+    else if (z.step === 2) { if (z.sub > 0) z.sub--; else z.step = 1; }
+    else if (z.step === 3) { z.step = 2; z.sub = z.steps.length - 1; }
+    else if (z.step === 4) z.step = 3;
+    z.typed = ''; z.wrong = null; return redraw('');
   }
   if (act === 'hint') {
     z.hints++;
