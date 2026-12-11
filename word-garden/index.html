@@ -520,7 +520,7 @@ const loadSaved = () => { try { const s = JSON.parse(localStorage.getItem(KEY));
 const clearSaved = () => { try { localStorage.removeItem(KEY); } catch (e) {} };
 const cur = () => G.players[G.turn];
 const mine = pi => !!(G && G.players[pi] && G.players[pi].owner === ME);
-const humanOwners = () => [...new Set(G.players.filter(p => !p.bot).map(p => p.owner))];
+const humanOwners = () => [...new Set(G.players.filter(p => !p.bot && !p.offline).map(p => p.owner))];
 function sendTo(c, msg) { try { if (c && c.open) c.send(JSON.stringify(msg)); } catch (e) {} }
 function broadcast(msg) { if (NET.mode === 'host') for (const c of NET.conns.values()) sendTo(c, msg); }
 function sync() { if (!isHost() || !G) return; broadcast({ t: 'state', G }); render(); }
@@ -535,7 +535,8 @@ function handle(m, from) {
   if (m.t === 'hello') return hello(m, from);
   if (!G || G.over) return;
   if (m.t === 'pong') return;
-  const claim = p => { if (p && !p.bot && !p.hostOwn && p.owner !== from && NET.names[from] && NET.names[from].toLowerCase() === p.name.toLowerCase()) { p.owner = from; p.offline = false; } };
+  if (m.t === 'cping') { sendTo(NET.conns.get(from), { t: 'cpong' }); return; }
+  const claim = p => { if (p && !p.bot && !p.hostOwn && !p.tmpOwner && p.owner !== from && (p.offline || !NET.conns.has(p.owner)) && NET.names[from] && NET.names[from].toLowerCase() === p.name.toLowerCase()) { p.owner = from; p.offline = false; } };
   claim(cur()); if (G.view && G.view.pi !== undefined) claim(G.players[G.view.pi]);
   switch (m.t) {
     case 'roll': if (cur().owner === from && !G.busy && !G.view) doRoll(); break;
@@ -554,15 +555,16 @@ function hello(m, from) {
   NET.names[from] = name;
   if (!G) { NET.guests = NET.guests.filter(g => g.peer !== from && g.name.toLowerCase() !== name.toLowerCase()); NET.guests.push({ peer: from, name, av }); renderLobby(); return; }
   const p = G.players.find(q => !q.bot && !q.hostOwn && q.name.toLowerCase() === name.toLowerCase());
-  if (p) { const was = p.offline; p.owner = from; p.offline = false; delete p.tmpOwner; if (was) log(`${p.name} is back online!`); }
+  if (p) { const was = p.offline; if (p.tmpOwner) p.tmpOwner = from; else p.owner = from; p.offline = false; if (was) log(`${p.name} is back online!`); }
   sync();
 }
-function dropConn(peerId) {
+function dropConn(peerId, conn) {
+  if (conn && NET.conns.get(peerId) !== conn) return;
   NET.conns.delete(peerId);
   if (!G) { NET.guests = NET.guests.filter(g => g.peer !== peerId); renderLobby(); return; }
   let any = false;
-  G.players.forEach(p => { if (p.owner === peerId) { p.owner = ME; p.offline = true; any = true; log(`${p.name} lost the connection. The teacher can play for them, or they rejoin with the same name.`); } });
-  if (any) { if (G.view && G.view.k === 'pz' && G.players[G.view.pi].offline) G.view.id++; if (G.view && G.view.k === 'bot' && G.view.stage === 'judge' && humanOwners().every(o => o in G.view.judged)) resolveWait('judge'); sync(); }
+  G.players.forEach(p => { if (p.owner === peerId && !p.offline) { p.offline = true; any = true; log(`${p.name} lost the connection. They can rejoin with the same code and name, or the teacher can play for them.`); } });
+  if (any) { if (G.view && G.view.k === 'bot' && G.view.stage === 'judge' && humanOwners().every(o => o in G.view.judged)) resolveWait('judge'); sync(); }
 }
 const PEERJS = 'https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js';
 function loadPeer() {
@@ -577,14 +579,14 @@ async function startHosting(code) {
     peer.on('open', id => { ME = id; res(id); });
     peer.on('error', e => { if (e.type === 'unavailable-id') rej(new Error('taken')); else { rej(e); banner(ONLINE_HELP); } });
     peer.on('connection', c => {
-      c.on('open', () => { NET.conns.set(c.peer, c); NET.seen[c.peer] = Date.now(); if (G) sendTo(c, { t: 'state', G }); });
+      c.on('open', () => { const old = NET.conns.get(c.peer); NET.conns.set(c.peer, c); NET.seen[c.peer] = Date.now(); if (old && old !== c) { try { old.close(); } catch (e) {} } if (G) sendTo(c, { t: 'state', G }); });
       c.on('data', d => { NET.seen[c.peer] = Date.now(); let m = d; if (typeof d === 'string') { try { m = JSON.parse(d); } catch (e) { return; } } handle(m, c.peer); });
-      c.on('close', () => dropConn(c.peer)); c.on('error', () => dropConn(c.peer));
+      c.on('close', () => dropConn(c.peer, c)); c.on('error', () => dropConn(c.peer, c));
     });
     peer.on('disconnected', () => { try { peer.reconnect(); } catch (e) {} });
     if (!NET.beat) NET.beat = setInterval(() => {
       broadcast({ t: 'ping' });
-      for (const [id, c] of NET.conns) if (Date.now() - (NET.seen[id] || 0) > 16000) { try { c.close(); } catch (e) {} dropConn(id); }
+      for (const [id, c] of NET.conns) if (Date.now() - (NET.seen[id] || 0) > 60000) dropConn(id, c);
     }, 4000);
   });
 }
@@ -611,12 +613,14 @@ function connectHost(first) {
   c.on('close', () => { if (!c.dead && G) banner('Connection lost… reconnecting.', true); });
   if (!NET.beat) NET.beat = setInterval(() => {
     if (NET.mode !== 'client' || !NET.host) return;
+    if (NET.host.open) sendTo(NET.host, { t: 'cping' });
     const quiet = Date.now() - NET.lastHost;
-    if ((NET.host.open ? quiet > 12000 : true) && (!NET.connecting || Date.now() - NET.connecting > 8000) && NET.lastHost) { banner('Connection lost… reconnecting.', true); connectHost(false); }
-  }, 3000);
+    if (NET.lastHost && (!NET.host.open || quiet > 30000) && (!NET.connecting || Date.now() - NET.connecting > 10000)) { banner('Connection lost… reconnecting.', true); connectHost(false); }
+  }, 4000);
 }
 function clientMsg(m) {
   if (m.t === 'ping') { sendTo(NET.host, { t: 'pong' }); return; }
+  if (m.t === 'cpong') return;
   if (m.t === 'lobby' && Array.isArray(m.list)) $('#joinLobby').innerHTML = '<p class="wait">In the game:</p>' + m.list.map(g => `<span class="guest">${esc(g.av)} ${esc(g.name)}</span>`).join('');
   if (m.t === 'state' && m.G && Array.isArray(m.G.players)) { G = m.G; banner(''); render(); }
 }
@@ -744,8 +748,10 @@ function renderTokens() {
 function renderCenter() {
   const p = cur();
   $('#turnLbl').innerHTML = `${esc(p.av)} ${esc(p.name)}’s turn`;
-  const can = mine(G.turn) && !p.bot && !G.busy && !G.view;
+  const helpRoll = NET.mode === 'host' && p.offline && !p.bot && !G.busy && !G.view;
+  const can = (mine(G.turn) && !p.bot && !G.busy && !G.view) || helpRoll;
   $('#rollBtn').hidden = !can;
+  $('#rollBtn').textContent = helpRoll && !mine(G.turn) ? `🛟 Roll for ${p.name} (offline)` : '🎲 Roll the die';
   if (can && document.activeElement !== $('#rollBtn') && $('#modal').hidden) $('#rollBtn').focus({ preventScroll: true });
   $('#log').innerHTML = (can || mine(G.turn) ? '' : `<p class="wait">${p.bot ? esc(p.name) + ' is playing…' : 'Waiting for ' + esc(p.name) + '…'}</p>`) + G.log.map((m, i) => `<p style="opacity:${1 - i * .3}">${esc(m)}</p>`).join('');
 }
@@ -1012,12 +1018,16 @@ function drawBot(v, p) {
 /* ---------------- game logic (runs on the host only) ---------------- */
 async function next() {
   if (!G || G.over) return;
-  G.players.forEach(q => { if (q.tmpOwner) { if (NET.conns.has(q.tmpOwner)) q.owner = q.tmpOwner; else q.offline = true; delete q.tmpOwner; } });
+  G.players.forEach(q => { if (q.tmpOwner) { q.owner = q.tmpOwner; if (!NET.conns.has(q.tmpOwner)) q.offline = true; delete q.tmpOwner; } });
   G.busy = false; G.view = null; sync();
   const p = cur();
   if (p.bot) { const g0 = G; G.busy = true; sync(); await wait(900); if (G === g0 && cur() === p) doRoll(); }
 }
-$('#rollBtn').onclick = () => { $('#rollBtn').hidden = true; send({ t: 'roll' }); };
+$('#rollBtn').onclick = () => {
+  const p = cur();
+  if (NET.mode === 'host' && p.offline && p.owner !== ME) { p.tmpOwner = p.owner; p.owner = ME; }
+  $('#rollBtn').hidden = true; send({ t: 'roll' });
+};
 async function doRoll() {
   const g0 = G, p = cur(); G.busy = true; G.rolling = true; sync();
   await wait(1000);
