@@ -1,0 +1,1130 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>List Lab Quest</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Rubik:wght@400;500;700;800&family=JetBrains+Mono:wght@400;700&display=swap">
+<style>
+/* Layout: a 1280x720 arcade "screen" scaled to fit; every slide has a world tag, a title and one big idea or one quest. */
+:root {
+  --bg: #120f2a;        /* night sky */
+  --panel: #1f1a44;     /* game panel */
+  --panel2: #2a2459;
+  --ink: #f4f0ff;
+  --mute: #a69fd6;
+  --amber: #ffc24b;     /* coins, XP */
+  --cyan: #5ce1e6;      /* code / output */
+  --pink: #ff6fa3;      /* errors, traps */
+  --lime: #9be564;      /* correct */
+  --display: "Press Start 2P", "Courier New", monospace;
+  --body: "Rubik", "Segoe UI", system-ui, sans-serif;
+  --mono: "JetBrains Mono", ui-monospace, Consolas, monospace;
+  color-scheme: dark;
+}
+html, body { height: 100%; }
+body { background: var(--bg); color: var(--ink); font-family: var(--body); overflow: hidden; }
+.viewport { position: fixed; inset: 0; display: grid; place-items: center; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-block: 8px 64px; }
+.deck { width: 1280px; height: 720px; position: relative; transform-origin: center center; flex: none; }
+.slide { position: absolute; inset: 0; border-radius: 22px; background: radial-gradient(1200px 500px at 85% -10%, #3a2f86 0%, transparent 60%), var(--panel); border: 3px solid var(--panel2); padding: 44px 56px; display: none; flex-direction: column; gap: 18px; overflow: hidden; box-shadow: 0 0 0 6px #0b0920, 0 30px 80px #0008; }
+.slide.on { display: flex; animation: pop .35s ease-out; }
+@keyframes pop { from { transform: scale(.985); opacity: .4; } to { transform: none; opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .slide.on { animation: none; } }
+.slide::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: repeating-linear-gradient(0deg, #ffffff05 0 2px, transparent 2px 4px); border-radius: 20px; }
+
+.world { font-family: var(--display); font-size: 12px; letter-spacing: .08em; color: var(--amber); display: flex; gap: 14px; align-items: center; }
+.world .pill { background: var(--amber); color: var(--bg); padding: 6px 10px; border-radius: 6px; }
+.world .kind { color: var(--cyan); }
+.world .kind.trap { color: var(--pink); }
+h1 { font-family: var(--display); font-size: 46px; line-height: 1.35; margin: 0; text-wrap: balance; }
+h2 { font-family: var(--body); font-weight: 800; font-size: 40px; margin: 0; line-height: 1.1; text-wrap: balance; }
+h2 code, p code, li code, td code { font-family: var(--mono); color: var(--cyan); background: #0e0b25; padding: 2px 8px; border-radius: 6px; font-size: .9em; }
+p, li { font-size: 22px; line-height: 1.45; margin: 0; }
+.lead { font-size: 24px; color: var(--mute); max-width: 60ch; }
+.ru { font-size: 18px; color: var(--mute); border-left: 3px solid var(--amber); padding-left: 12px; }
+.ru b { color: var(--amber); font-weight: 500; }
+
+.cols { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; flex: 1; min-height: 0; }
+.cols.c3 { grid-template-columns: repeat(3, 1fr); }
+.cols > * { min-width: 0; }
+.stack { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+
+pre { margin: 0; font-family: var(--mono); font-size: 21px; line-height: 1.5; background: #0c0a22; border: 2px solid #352d73; border-radius: 14px; padding: 16px 20px; white-space: pre; overflow-x: auto; }
+pre.sm { font-size: 18px; }
+.ans { white-space: pre-wrap; overflow-wrap: anywhere; }
+.out { border-color: #1f5f63; color: var(--cyan); position: relative; }
+.out::before { content: "OUTPUT"; position: absolute; top: -11px; left: 14px; font-family: var(--display); font-size: 9px; background: #0c0a22; color: var(--cyan); padding: 2px 6px; }
+.err { border-color: #7a2a4a; color: var(--pink); }
+.err::before { content: "ERROR"; color: var(--pink); }
+.k { color: #c79bff; } .s { color: var(--lime); } .n { color: var(--amber); } .c { color: #7a73ad; font-style: italic; } .b { color: var(--cyan); }
+
+.card { background: var(--panel2); border-radius: 16px; padding: 18px 20px; display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.card h3 { margin: 0; font-size: 22px; font-weight: 700; color: var(--amber); font-family: var(--mono); }
+.note { background: #0e0b25; border: 2px dashed #4a3f9a; border-radius: 14px; padding: 14px 18px; font-size: 20px; }
+.note.ml { border-color: var(--lime); }
+.note.ml::before { content: "ML BONUS  "; font-family: var(--display); font-size: 11px; color: var(--lime); }
+.note.warn { border-color: var(--pink); }
+
+/* quests */
+.q { background: #0e0b25; border: 2px solid #352d73; border-radius: 16px; padding: 16px 18px; display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.q .qt { font-size: 20px; font-weight: 500; line-height: 1.45; }
+.q .qt .lv { font-family: var(--display); font-size: 10px; color: var(--bg); background: var(--cyan); padding: 4px 7px; border-radius: 5px; margin-right: 10px; vertical-align: 3px; }
+.q pre { background: #08061a; }
+.btns { display: flex; gap: 10px; flex-wrap: wrap; }
+button { font-family: var(--display); font-size: 11px; border: 0; border-radius: 9px; padding: 11px 14px; cursor: pointer; color: var(--bg); background: var(--cyan); box-shadow: 0 4px 0 #2a8a8e; }
+button:active { transform: translateY(3px); box-shadow: 0 1px 0 #2a8a8e; }
+button.xp { background: var(--amber); box-shadow: 0 4px 0 #b3862d; }
+button.xp:disabled { background: var(--lime); box-shadow: 0 4px 0 #5f9a35; cursor: default; }
+button:focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
+
+/* title & map */
+.hero { justify-content: center; gap: 26px; background: radial-gradient(900px 500px at 80% 10%, #5b3fc4 0%, transparent 60%), radial-gradient(700px 400px at 0% 100%, #1d6f78 0%, transparent 60%), var(--panel); }
+.hero .sub { font-size: 26px; color: var(--mute); max-width: 52ch; }
+.hud { display: flex; gap: 14px; flex-wrap: wrap; }
+.hud span { font-family: var(--display); font-size: 12px; padding: 10px 14px; border: 2px solid var(--amber); color: var(--amber); border-radius: 8px; }
+.map { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; flex: 1; }
+.map .w { background: var(--panel2); border-radius: 14px; padding: 14px 16px; display: flex; flex-direction: column; gap: 6px; border: 2px solid transparent; cursor: pointer; text-align: left; font: inherit; color: inherit; box-shadow: none; }
+.map .w:hover { border-color: var(--cyan); }
+.map .w .num { font-family: var(--display); font-size: 11px; color: var(--amber); }
+.map .w .nm { font-size: 22px; font-weight: 700; }
+.map .w .ds { font-size: 16px; color: var(--mute); font-family: var(--mono); }
+.map .w.boss { background: #3b1838; border-color: var(--pink); }
+.map .w.boss .num { color: var(--pink); }
+
+table { border-collapse: collapse; width: 100%; font-size: 21px; }
+td, th { padding: 9px 12px; border-bottom: 1px solid #3a3375; text-align: left; vertical-align: top; }
+th { font-family: var(--display); font-size: 11px; color: var(--amber); font-weight: 400; }
+td.o { font-family: var(--mono); color: var(--cyan); }
+
+.big { font-family: var(--display); font-size: 64px; color: var(--amber); }
+.teacher pre { font-size: 16px; padding: 12px 14px; }
+.teacher .q { padding: 12px 14px; gap: 8px; }
+
+/* bottom bar */
+.bar { position: fixed; left: 0; right: 0; bottom: 0; height: 56px; display: flex; align-items: center; gap: 12px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-bottom: env(safe-area-inset-bottom, 0px); background: #0b0920; border-top: 2px solid #2a2459; font-family: var(--display); font-size: 11px; color: var(--mute); }
+.bar button { padding: 9px 12px; }
+.bar .prog { flex: 1; height: 8px; background: #241f4d; border-radius: 4px; overflow: hidden; min-width: 40px; }
+.bar .prog i { display: block; height: 100%; width: 0; background: linear-gradient(90deg, var(--cyan), var(--amber)); transition: width .3s; }
+.bar .xpv { color: var(--amber); white-space: nowrap; }
+.bar .hint { white-space: nowrap; }
+@media (max-width: 700px) { .bar .hint { display: none; } }
+</style>
+
+<div class="viewport"><div class="deck" id="deck">
+
+<!-- 1 TITLE -->
+<section class="slide hero" data-w="start">
+  <div class="world"><span class="pill">PYTHON 1</span> LESSON 7 · SAVE FILE LOADED</div>
+  <h1>LIST LAB<br>QUEST</h1>
+  <p class="sub">Glue lists, chop them, print them like a pro, and teach strings some new tricks. Every new power comes with a quest. Solve it to earn XP.</p>
+  <div class="hud"><span>8 WORLDS</span><span>25+ QUESTS</span><span>1 BOSS FIGHT</span></div>
+  <p class="ru">Для учителя: ← → листать, кнопка <b>Reveal</b> открывает ответ, клавиша <b>A</b> открывает все ответы на слайде. Ответы на финальные задачи в самом конце.</p>
+</section>
+
+<!-- 2 MAP -->
+<section class="slide" data-w="map">
+  <div class="world"><span class="pill">WORLD MAP</span> PICK A WORLD OR JUST PRESS →</div>
+  <h2>Today's route</h2>
+  <div class="map" id="map">
+    <button class="w" data-go="w1"><span class="num">WORLD 1</span><span class="nm">List math</span><span class="ds">+  *  +=  *=</span></button>
+    <button class="w" data-go="w2"><span class="num">WORLD 2</span><span class="nm">Data stats</span><span class="ds">len sum min max</span></button>
+    <button class="w" data-go="w3"><span class="num">WORLD 3</span><span class="nm">Change it or not?</span><span class="ds">mutable vs immutable</span></button>
+    <button class="w" data-go="w4"><span class="num">WORLD 4</span><span class="nm">The deleter</span><span class="ds">del a[i], del a[::2]</span></button>
+    <button class="w" data-go="w5"><span class="num">WORLD 5</span><span class="nm">Trap room</span><span class="ds">None, loop variable</span></button>
+    <button class="w" data-go="w6"><span class="num">WORLD 6</span><span class="nm">Split &amp; join</span><span class="ds">split() join()</span></button>
+    <button class="w" data-go="w7"><span class="num">WORLD 7</span><span class="nm">Print like a pro</span><span class="ds">end= sep= print(*a)</span></button>
+    <button class="w" data-go="w8"><span class="num">WORLD 8</span><span class="nm">String spells</span><span class="ds">upper title swapcase…</span></button>
+    <button class="w boss" data-go="boss"><span class="num">FINAL</span><span class="nm">Boss fight</span><span class="ds">6 mixed challenges</span></button>
+  </div>
+</section>
+
+<!-- WORLD 1 -->
+<section class="slide" id="w1">
+  <div class="world"><span class="pill">WORLD 1</span> LIST MATH <span class="kind">NEW POWER</span></div>
+  <h2><code>+</code> glues two lists together</h2>
+  <div class="cols">
+    <div class="stack">
+<pre class="py">a = [1, 2]
+b = [3, 4]
+print(a + b)
+print(b + a)</pre>
+<pre class="out">[1, 2, 3, 4]
+[3, 4, 1, 2]</pre>
+    </div>
+    <div class="stack">
+      <p>Like coupling train wagons: the second list is attached to the end of the first. Order matters!</p>
+      <p>Both sides must be <b>lists</b>. A list plus a number or a string crashes.</p>
+<pre class="out err">[1, 2] + 3
+TypeError: can only concatenate
+list (not "int") to list</pre>
+      <p class="ru"><b>+</b> склеивает списки. Список + число = ошибка, нужно <code>[1, 2] + [3]</code>.</p>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <div class="world"><span class="pill">WORLD 1</span> LIST MATH <span class="kind">QUEST</span></div>
+  <h2>Loot time</h2>
+  <div class="cols">
+    <div class="q"><div class="qt"><span class="lv">PREDICT</span>What will this print?</div>
+<pre class="py">inventory = ['sword', 'shield']
+loot = ['potion', 'gem']
+inventory = inventory + loot
+print(inventory)
+print(len(inventory))
+print([1, 2] + [2, 1])</pre>
+      <div class="btns"><button class="reveal">Reveal</button><button class="xp">+10 XP</button></div>
+<pre class="out ans" hidden>['sword', 'shield', 'potion', 'gem']
+4
+[1, 2, 2, 1]</pre>
+    </div>
+    <div class="q"><div class="qt"><span class="lv">FIX BUG</span>The hero found a map. Why does this crash? Fix it.</div>
+<pre class="py">inventory = ['sword']
+inventory = inventory + 'map'</pre>
+      <div class="btns"><button class="reveal">Reveal</button><button class="xp">+10 XP</button></div>
+<pre class="out ans" hidden>TypeError: can only concatenate
+list (not "str") to list
+
+Fix: put the map in a box first
+inventory = inventory + ['map']</pre>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <div class="world"><span class="pill">WORLD 1</span> LIST MATH <span class="kind">NEW POWER</span></div>
+  <h2><code>*</code> copies a list many times</h2>
+  <div class="cols">
+    <div class="stack">
+<pre class="py">print([0] * 5)
+print(['ha'] * 3)
+print([1, 2] * 2)</pre>
+<pre class="out">[0, 0, 0, 0, 0]
+['ha', 'ha', 'ha']
+[1, 2, 1, 2]</pre>
+    </div>
+    <div class="stack">
+      <p>You already know this from strings: <code>'ab' * 3</code> gives <code>'ababab'</code>. Lists work the same way.</p>
+      <p>Super handy for making a starting board, like a row of 10 empty cells: <code>['.'] * 10</code>.</p>
+      <p class="ru"><b>*</b> повторяет список. <code>[0] * 5</code> — быстрый способ создать список из пяти нулей.</p>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <div class="world"><span class="pill">WORLD 1</span> LIST MATH <span class="kind">QUEST</span></div>
+  <h2>Build the level</h2>
+  <div class="cols">
+    <div class="q"><div class="qt"><span class="lv">PREDICT</span>What will this print?</div>
+<pre class="py">lives = ['♥'] * 3
+print(lives)
+road = ['.'] * 4 + ['X']
+print(road)
+print([7] * 0)</pre>
+      <div class="btns"><button class="reveal">Reveal</button><button class="xp">+10 XP</button></div>
+<pre class="out ans" hidden>['♥', '♥', '♥']
+['.', '.', '.', '.', 'X']
+[]</pre>
+    </div>
+    <div class="q"><div class="qt"><span class="lv">TRICKY</span>3 or 6? Think carefully.</div>
+<pre class="py">print(len(['ab'] * 3))</pre>
+      <div class="btns"><button class="reveal">Reveal</button><button class="xp">+10 XP</button></div>
+<pre class="out ans" hidden>3
+The list has 3 items: ['ab', 'ab', 'ab'].
+len counts items, not letters.</pre>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <div class="world"><span class="pill">WORLD 1</span> LIST MATH <span class="kind">NEW POWER</span></div>
+  <h2>Shortcuts: <code>+=</code> and <code>*=</code></h2>
+  <div class="cols">
+    <div class="stack">
+<pre class="py">team = ['Ann']
+team += ['Bob', 'Cat']
+print(team)
+
+beat = [1, 0]
+beat *= 3
+print(beat)</pre>
+<pre class="out">['Ann', 'Bob', 'Cat']
+[1, 0, 1, 0, 1, 0]</pre>
+    </div>
+    <table>
+      <tr><th>SHORT</th><th>MEANS</th></tr>
+      <tr><td class="o">a += [5]</td><td class="o">a = a + [5]</td></tr>
+      <tr><td class="o">a *= 3</td><td class="o">a = a * 3</td></tr>
+      <tr><td colspan="2">Same idea as <code>score += 10</code> in games. Less typing, same result.</td></tr>
+    </table>
+  </div>
+</section>
+
+<section class="slide">
+  <div class="world"><span class="pill">WORLD 1</span> LIST MATH <span class="kind">QUEST</span></div>
+  <h2>Score log</h2>
+  <div class="cols">
+    <div class="q"><div class="qt"><span class="lv">PREDICT</span>What will this print?</div>
+<pre class="py">scores = [10]
+scores += [20, 30]
+scores *= 2
+print(scores)
+print(len(scores))</pre>
+      <div class="btns"><button class="reveal">Reveal</button><button class="xp">+10 XP</button></div>
+<pre class="out ans" hidden>[10, 20, 30, 10, 20, 30]
+6</pre>
+    </div>
+    <div class="q"><div class="qt"><span class="lv">PREDICT</span>Step by step, from an empty list.</div>
+<pre class="py">x = []
+x += [5]
+x *= 3
+x += [0]
+print(x)</pre>
+      <div class="btns"><button class="reveal">Reveal</button><button class="xp">+10 XP</button></div>
+<pre class="out ans" hidden>[5, 5, 5, 0]</pre>
+    </div>
+  </div>
+</section>
+
+<!-- WORLD 2 -->
+<section class="slide" id="w2">
+  <div class="world"><span class="pill">WORLD 2</span> DATA STATS <span class="kind">NEW POWER</span></div>
+  <h2>Four functions that read a whole list</h2>
+  <div class="cols">
+    <div class="stack">
+<pre class="py">scores = [120, 45, 300, 87]
+print(len(scores))
+print(sum(scores))
+print(min(scores))
+print(max(scores))
+print(sum(scores) / len(scores))</pre>
+<pre class="out">4
+552
+45
+300
+138.0</pre>
+    </div>
+    <div class="stack">
+      <table>
+        <tr><th>FUNCTION</th><th>GIVES</th></tr>
+        <tr><td class="o">len(a)</td><td>how many items</td></tr>
+        <tr><td class="o">sum(a)</td><td>all numbers added</td></tr>
+        <tr><td class="o">min(a)</td><td>the smallest</td></tr>
+        <tr><td class="o">max(a)</td><td>the biggest</td></tr>
+      </table>
+      <div class="note ml"><code>sum / len</code> is the <b>average</b> (mean). It is the very first number a data scientist computes on new data.</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <div class="world"><span class="pill">WORLD 2</span> DATA STATS <span class="kind">QUEST</span></div>
+  <h2>Weather station</h2>
+  <div class="cols">
+    <div class="q"><div class="qt"><span class="lv">PREDICT</span>Temperatures for 5 days.</div>
+<pre class="py sm">temps = [3, -2, 7, 0, -5]
+print(len(temps))
+print(min(temps), max(temps))
+print(max(temps) - min(temps))
+print(sum(temps))
+print(sum(temps) / len(temps))</pre>
+      <div class="btns"><button class="reveal">Reveal</button><button class="xp">+10 XP</button></div>
+<pre class="out ans sm" hidden>5
+-5 7
+12
+3
+0.6</pre>
+    </div>
+    <div class="q"><div class="qt"><span class="lv">TRICKY</span>min and max also work on words. How?</div>
+<pre class="py sm">words = ['cat', 'apple', 'dog']
+print(min(words), max(words))</pre>
+      <div class="btns"><button class="reveal">Reveal</button><button class="xp">+10 XP</button></div>
+<pre class="out ans" hidden>apple dog
+Words are compared like in a
+dictionary: a &lt; c &lt; d.</pre>
+    </div>
+  </div>
+</section>
+
+<!-- WORLD 3 -->
+<section class="slide" id="w3">
+  <div class="world"><span class="pill">WORLD 3</span> CHANGE IT OR NOT? <span class="kind">NEW POWER</span></div>
+  <h2>Lists are mutable. Strings are not.</h2>
+  <div class="cols">
+    <div class="card"><h3>list: you CAN change an item</h3>
+<pre class="py">a = [1, 2, 3]
+a[0] = 99
+print(a)</pre>
+<pre class="out">[99, 2, 3]</pre>
+      <p>A list is a row of lockers. Open one, swap what's inside.</p>
+    </div>
+    <div class="card"><h3>str: you CANNOT</h3>
+<pre class="py">s = 'cat'
+s[0] = 'b'</pre>
+<pre class="out err">TypeError: 'str' object does not
+support item assignment</pre>
+      <p>A string is carved in stone. Build a new one instead: <code>s = 'b' + s[1:]</code> gives <code>'bat'</code>.</p>
+    </div>
+  </div>
+  <p class="ru"><b>mutable</b> = изменяемый (список), <b>immutable</b> = неизменяемый (строка).</p>
+</section>
+
+<section class="slide">
+  <div class="world"><span class="pill">WORLD 3</span> CHANGE IT OR NOT? <span class="kind">QUEST</span></div>
+  <h2>Find the crash</h2>
+  <div class="cols">
+    <div class="q"><div class="qt"><span class="lv">DEBUG</span>One line crashes. Which one? If we delete that line, what are <code>nums</code> and <code>word</code> at the end?</div>
+<pre class="py sm">nums = [1, 2, 3]
+word = 'python'
+nums[1] = 20               <span class="c"># A</span>
+word[0] = 'P'              <span class="c"># B</span>
+word = 'P' + word[1:]      <span class="c"># C</span>
+nums[-1] = nums[0] * 10    <span class="c"># D</span></pre>
+      <div class="btns"><button class="reveal">Reveal</button><button class="xp">+20 XP</button></div>
+<pre class="out ans sm" hidden>Line B crashes: TypeError.
+Without B:
+nums = [1, 20, 10]
+word = 'Python'</pre>
+    </div>
+    <div class="stack">
+      <div class="note">Tip: <code>nums[-1]</code> is the <b>last</b> item. <code>word[1:]</code> is everything except the first letter.</div>
+      <div class="note warn">Line C is not changing the string. It builds a brand-new string and puts the name <code>word</code> on it.</div>
+    </div>
+  </div>
+</section>
+
+<!-- WORLD 4 -->
+<section class="slide" id="w4">
+  <div class="world"><span class="pill">WORLD 4</span> THE DELETER <span class="kind">NEW POWER</span></div>
+  <h2><code>del</code> removes by index or by slice</h2>
+  <p class="lead">Each example starts fresh with <code>a = [0, 1, 2, 3, 4, 5, 6, 7]</code></p>
+  <div class="cols c3">
+    <div class="card"><h3>del a[5]</h3><p>one item, index 5</p>
+<pre class="out sm">[0, 1, 2, 3, 4, 6, 7]</pre></div>
+    <div class="card"><h3>del a[:2]</h3><p>first two items</p>
+<pre class="out sm">[2, 3, 4, 5, 6, 7]</pre></div>
+    <div class="card"><h3>del a[::2]</h3><p>every 2nd, starting at 0</p>
+<pre class="out sm">[1, 3, 5, 7]</pre></div>
+  </div>
+  <div class="note"><code>del</code> is a command, not a function: write <code>del a[0]</code>, no brackets around it, and it gives nothing back. It only works on lists, because strings are immutable.</div>
+</section>
+
+<section class="slide">
+  <div class="world"><span class="pill">WORLD 4</span> THE DELETER <span class="kind">QUEST</span></div>
+  <h2>Clear the dungeon</h2>
+  <div class="cols">
+    <div class="q"><div class="qt"><span class="lv">PREDICT</span>Defeat the enemies.</div>
+<pre class="py sm">enemies = ['bat', 'orc', 'rat', 'elf', 'imp']
+del enemies[1]
+print(enemies)
+del enemies[-1]
+print(enemies)</pre>
+      <div class="btns"><button class="reveal">Reveal</button><button class="xp">+10 XP</button></div>
+<pre class="out ans" hidden>['bat', 'rat', 'elf', 'imp']
+['bat', 'rat', 'elf']</pre>
+    </div>
+    <div class="q"><div class="qt"><span class="lv">HARD</span>Draw the indexes on paper first!</div>
+<pre class="py">n = list(range(10))
+del n[::3]
+print(n)
+del n[-2:]
+print(n)</pre>
+      <div class="btns"><button class="reveal">Reveal</button><button class="xp">+20 XP</button></div>
+<pre class="out ans" hidden>[1, 2, 4, 5, 7, 8]
+[1, 2, 4, 5]
+(::3 removes indexes 0, 3, 6, 9)</pre>
+    </div>
+  </div>
+</section>
+
+<!-- WORLD 5 -->
+<section class="slide" id="w5">
+  <div class="world"><span class="pill">WORLD 5</span> TRAP ROOM <span class="kind trap">TRAP #1</span></div>
+  <h2><code>append()</code> and <code>extend()</code> give back <code>None</code></h2>
+  <div class="cols">
+    <div class="card"><h3>✗ the trap</h3>
+<pre class="py">a = [1, 2]
+a = a.append(3)
+print(a)</pre>
+<pre class="out err">None</pre>
+      <p>append changed the list and returned <b>nothing</b>. Then we saved that nothing into <code>a</code>. The list is lost!</p>
+    </div>
+    <div class="card"><h3>✓ the right way</h3>
+<pre class="py">a = [1, 2]
+a.append(3)
+a.extend([4, 5])
+print(a)</pre>
+<pre class="out">[1, 2, 3, 4, 5]</pre>
+      <p>Just call the method. Don't assign it back.</p>
+    </div>
+  </div>
+  <p class="ru">Методы, которые <b>меняют список</b>, возвращают None. Не пиши <code>a = a.append(...)</code>.</p>
+</section>
+
+<section class="slide">
+  <div class="world"><span class="pill">WORLD 5</span> TRAP ROOM <span class="kind trap">TRAP #2</span></div>
+  <h2>Changing the loop variable does not change the list</h2>
+  <div class="cols">
+    <div class="card"><h3>✗ nothing happens</h3>
+<pre class="py">hp = [10, 20, 30]
+for x in hp:
+    x = x * 2
+print(hp)</pre>
+<pre class="out">[10, 20, 30]</pre>
+      <p><code>x</code> is a sticky note with a <b>copy</b> of the number. Writing on the note doesn't touch the locker.</p>
+    </div>
+    <div class="card"><h3>✓ use the index</h3>
+<pre class="py">hp = [10, 20, 30]
+for i in range(len(hp)):
+    hp[i] = hp[i] * 2
+print(hp)</pre>
+<pre class="out">[20, 40, 60]</pre>
+      <p>With <code>hp[i]</code> you open the locker itself.</p>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <div class="world"><span class="pill">WORLD 5</span> TRAP ROOM <span class="kind">QUEST</span></div>
+  <h2>Escape the trap room</h2>
+  <div class="cols c3">
+    <div class="q"><div class="qt"><span class="lv">PREDICT</span>Two prints.</div>
+<pre class="py sm">a = [5]
+b = a.extend([6, 7])
+print(a)
+print(b)</pre>
+      <div class="btns"><button class="reveal">Reveal</button><button class="xp">+10 XP</button></div>
+<pre class="out ans sm" hidden>[5, 6, 7]
+None</pre>
+    </div>
+    <div class="q"><div class="qt"><span class="lv">PREDICT</span>Did the coins vanish?</div>
+<pre class="py sm">coins = [1, 2, 3]
+for c in coins:
+    c = 0
+print(coins)</pre>
+      <div class="btns"><button class="reveal">Reveal</button><button class="xp">+10 XP</button></div>
+<pre class="out ans sm" hidden>[1, 2, 3]</pre>
+    </div>
+    <div class="q"><div class="qt"><span class="lv">CODE IT</span>Now write a loop that really makes every coin 0.</div>
+      <div class="btns"><button class="reveal">Reveal</button><button class="xp">+20 XP</button></div>
+<pre class="out ans sm" hidden>for i in range(len(coins)):
+    coins[i] = 0
+print(coins)   # [0, 0, 0]</pre>
+    </div>
+  </div>
+</section>
+
+<!-- WORLD 6 -->
+<section class="slide" id="w6">
+  <div class="world"><span class="pill">WORLD 6</span> SPLIT &amp; JOIN <span class="kind">NEW POWER · 7.1</span></div>
+  <h2><code>split()</code> cuts a string into a list</h2>
+  <div class="cols">
+    <div class="stack">
+<pre class="py">print('red green blue'.split())
+print('192.168.0.1'.split('.'))
+print('a,b,,c'.split(','))</pre>
+<pre class="out">['red', 'green', 'blue']
+['192', '168', '0', '1']
+['a', 'b', '', 'c']</pre>
+    </div>
+    <div class="stack">
+      <p>Empty brackets: cut at spaces. A character inside: cut at that character.</p>
+      <div class="note warn">The pieces are always <b>strings</b>, even if they look like numbers: <code>'192'</code>, not <code>192</code>.</div>
+      <p class="ru"><b>split</b> = «разрезать». Результат всегда список строк.</p>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <div class="world"><span class="pill">WORLD 6</span> SPLIT &amp; JOIN <span class="kind">NEW POWER</span></div>
+  <h2>Reading many numbers from one line</h2>
+  <div class="cols">
+    <div class="stack">
+<pre class="py"><span class="c"># the user types:  3 5</span>
+a = input().split()
+print(a)
+print(a[0] + a[1])
+x = int(a[0])
+y = int(a[1])
+print(x + y)</pre>
+<pre class="out">['3', '5']
+35
+8</pre>
+    </div>
+    <div class="stack">
+      <p><code>'3' + '5'</code> is <b>35</b>, glued text. Convert with <code>int()</code> before doing math.</p>
+      <p>Turn the whole list into numbers with a loop:</p>
+<pre class="py">for i in range(len(a)):
+    a[i] = int(a[i])</pre>
+      <p>Notice: this is the "use the index" trick from the trap room!</p>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <div class="world"><span class="pill">WORLD 6</span> SPLIT &amp; JOIN <span class="kind">QUEST</span></div>
+  <h2>Text to numbers</h2>
+  <div class="cols">
+    <div class="q"><div class="qt"><span class="lv">PREDICT</span>Glue or add?</div>
+<pre class="py">s = '10 20 30'
+parts = s.split()
+print(parts)
+print(parts[0] + parts[1])
+print(int(parts[0]) + int(parts[1]))</pre>
+      <div class="btns"><button class="reveal">Reveal</button><button class="xp">+10 XP</button></div>
+<pre class="out ans" hidden>['10', '20', '30']
+1020
+30</pre>
+    </div>
+    <div class="q"><div class="qt"><span class="lv">PREDICT</span>Today's date.</div>
+<pre class="py">date = '29.11.2026'.split('.')
+print(date)
+print(int(date[2]) - 2014)</pre>
+      <div class="btns"><button class="reveal">Reveal</button><button class="xp">+10 XP</button></div>
+<pre class="out ans" hidden>['29', '11', '2026']
+12
+(the age of someone born in 2014)</pre>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <div class="world"><span class="pill">WORLD 6</span> SPLIT &amp; JOIN <span class="kind">NEW POWER</span></div>
+  <h2><code>join()</code> glues a list back into a string</h2>
+  <div class="cols">
+    <div class="stack">
+<pre class="py">words = ['Level', 'up']
+print(' '.join(words))
+print('-'.join(words))
+print(''.join(words))
+print(', '.join(['a', 'b', 'c']))</pre>
+<pre class="out">Level up
+Level-up
+Levelup
+a, b, c</pre>
+    </div>
+    <div class="stack">
+      <div class="note">Recipe: <code>glue.join(list)</code>. The glue goes <b>first</b>, the list goes in the brackets.</div>
+      <p>join is the opposite of split.</p>
+      <p>All items must be strings:</p>
+<pre class="out err">' '.join([1, 2])
+TypeError: sequence item 0:
+expected str instance, int found</pre>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <div class="world"><span class="pill">WORLD 6</span> SPLIT &amp; JOIN <span class="kind">QUEST</span></div>
+  <h2>Glue factory</h2>
+  <div class="cols">
+    <div class="q"><div class="qt"><span class="lv">PREDICT</span>Three kinds of glue.</div>
+<pre class="py sm">print('_'.join(['snake', 'case']))
+print(''.join(['py', 'th', 'on']))
+print(' > '.join(['home', 'games', 'snake']))</pre>
+      <div class="btns"><button class="reveal">Reveal</button><button class="xp">+10 XP</button></div>
+<pre class="out ans" hidden>snake_case
+python
+home > games > snake</pre>
+    </div>
+    <div class="q"><div class="qt"><span class="lv">CODE IT</span>Turn <code>'2026-11-29'</code> into <code>'29.11.2026'</code> using split and join.</div>
+      <div class="btns"><button class="reveal">Reveal</button><button class="xp">+20 XP</button></div>
+<pre class="out ans" hidden>d = '2026-11-29'.split('-')
+print('.'.join(d[::-1]))
+
+or, without reversing:
+print(d[2] + '.' + d[1] + '.' + d[0])</pre>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <div class="world"><span class="pill">WORLD 6</span> SPLIT &amp; JOIN <span class="kind trap">TRAP #3</span></div>
+  <h2><code>split()</code> vs <code>split(' ')</code></h2>
+  <div class="cols">
+    <div class="card"><h3>split()  smart</h3>
+<pre class="py">print('a  b'.split())
+print('  hi  '.split())</pre>
+<pre class="out">['a', 'b']
+['hi']</pre>
+      <p>Any number of spaces counts as one cut. Spaces at the edges are ignored.</p>
+    </div>
+    <div class="card"><h3>split(' ')  strict</h3>
+<pre class="py">print('a  b'.split(' '))
+print('  hi  '.split(' '))</pre>
+<pre class="out">['a', '', 'b']
+['', '', 'hi', '', '']</pre>
+      <p>Cuts at <b>every single</b> space, so empty strings appear.</p>
+    </div>
+  </div>
+  <p class="ru">Для ввода чисел почти всегда используй <b>split()</b> без аргумента.</p>
+</section>
+
+<section class="slide">
+  <div class="world"><span class="pill">WORLD 6</span> SPLIT &amp; JOIN <span class="kind">QUEST</span></div>
+  <h2>Count the pieces</h2>
+  <div class="cols">
+    <div class="q"><div class="qt"><span class="lv">PREDICT</span>3 spaces, then 2 spaces.</div>
+<pre class="py">s = 'go   go  go'
+print(s.split())
+print(len(s.split()))
+print(len(s.split(' ')))</pre>
+      <div class="btns"><button class="reveal">Reveal</button><button class="xp">+20 XP</button></div>
+<pre class="out ans" hidden>['go', 'go', 'go']
+3
+6
+s.split(' ') = ['go', '', '', 'go', '', 'go']</pre>
+    </div>
+    <div class="q"><div class="qt"><span class="lv">THINK</span>A player typed <code>'  5   7 '</code> with messy spaces. Which split gives exactly two numbers?</div>
+      <div class="btns"><button class="reveal">Reveal</button><button class="xp">+10 XP</button></div>
+<pre class="out ans" hidden>split()  →  ['5', '7']
+split(' ') would give empty strings
+and int('') crashes.</pre>
+    </div>
+  </div>
+</section>
+
+<!-- WORLD 7 -->
+<section class="slide" id="w7">
+  <div class="world"><span class="pill">WORLD 7</span> PRINT LIKE A PRO <span class="kind">NEW POWER · 7.2</span></div>
+  <h2>Printing a list with loops</h2>
+  <div class="cols c3">
+    <div class="card"><h3>print(a)</h3>
+<pre class="py sm">a = [3, 1, 4]
+print(a)</pre>
+<pre class="out sm">[3, 1, 4]</pre>
+      <p>With brackets and commas. Good for checking.</p>
+    </div>
+    <div class="card"><h3>by index</h3>
+<pre class="py sm">for i in range(len(a)):
+    print(a[i])</pre>
+<pre class="out sm">3
+1
+4</pre>
+      <p>Use when you need the position <code>i</code>.</p>
+    </div>
+    <div class="card"><h3>by element</h3>
+<pre class="py sm">for x in a:
+    print(x, end=' ')</pre>
+<pre class="out sm">3 1 4 </pre>
+      <p><code>end=' '</code> means "don't jump to a new line, put a space".</p>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <div class="world"><span class="pill">WORLD 7</span> PRINT LIKE A PRO <span class="kind">NEW POWER</span></div>
+  <h2>The star <code>*</code> unpacks the box</h2>
+  <div class="cols">
+    <div class="stack">
+<pre class="py">a = [3, 1, 4]
+print(*a)
+print(*a, sep=', ')
+print(*a, sep='\n')
+print(*'hello')</pre>
+<pre class="out">3 1 4
+3, 1, 4
+3
+1
+4
+h e l l o</pre>
+    </div>
+    <div class="stack">
+      <p><code>print(*a)</code> is the same as <code>print(3, 1, 4)</code>. The star takes the items out of the list.</p>
+      <p><code>sep=</code> is what goes <b>between</b> items. <code>'\n'</code> means new line.</p>
+      <p>Strings unpack too, letter by letter.</p>
+      <p class="ru"><b>end</b> — что печатать в конце, <b>sep</b> — что печатать между элементами.</p>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <div class="world"><span class="pill">WORLD 7</span> PRINT LIKE A PRO <span class="kind">QUEST</span></div>
+  <h2>Printer's challenge</h2>
+  <div class="cols">
+    <div class="q"><div class="qt"><span class="lv">PREDICT</span>Three ways to print.</div>
+<pre class="py sm">a = ['A', 'B', 'C']
+print(*a)
+print(*a, sep='-')
+for i in range(len(a)):
+    print(i, a[i])</pre>
+      <div class="btns"><button class="reveal">Reveal</button><button class="xp">+10 XP</button></div>
+<pre class="out ans sm" hidden>A B C
+A-B-C
+0 A
+1 B
+2 C</pre>
+    </div>
+    <div class="q"><div class="qt"><span class="lv">TRICKY</span>Where does <code>?</code> appear?</div>
+<pre class="py sm">for x in 'hi':
+    print(x, end='!')
+print('?')</pre>
+      <div class="btns"><button class="reveal">Reveal</button><button class="xp">+20 XP</button></div>
+<pre class="out ans" hidden>h!i!?
+end='!' never made a new line,
+so '?' lands on the same line.</pre>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <div class="world"><span class="pill">WORLD 7</span> PRINT LIKE A PRO <span class="kind">QUEST</span></div>
+  <h2>Code it in one line each</h2>
+  <div class="cols c3">
+    <div class="q"><div class="qt"><span class="lv">CODE IT</span>Print <code>1 > 2 > 3 > 4 > 5</code> using <code>range</code> and <code>*</code>.</div>
+      <div class="btns"><button class="reveal">Reveal</button><button class="xp">+20 XP</button></div>
+<pre class="out ans sm" hidden>print(*range(1, 6), sep=' > ')</pre>
+    </div>
+    <div class="q"><div class="qt"><span class="lv">CODE IT</span><code>scores = [120, 45, 300]</code>. Print them in a column, no loop.</div>
+      <div class="btns"><button class="reveal">Reveal</button><button class="xp">+10 XP</button></div>
+<pre class="out ans sm" hidden>print(*scores, sep='\n')</pre>
+    </div>
+    <div class="q"><div class="qt"><span class="lv">CODE IT</span>Print the word GAME as <code>G A M E</code>.</div>
+      <div class="btns"><button class="reveal">Reveal</button><button class="xp">+10 XP</button></div>
+<pre class="out ans sm" hidden>print(*'GAME')</pre>
+    </div>
+  </div>
+</section>
+
+<!-- WORLD 8 -->
+<section class="slide" id="w8">
+  <div class="world"><span class="pill">WORLD 8</span> STRING SPELLS <span class="kind">NEW POWER · 7.3</span></div>
+  <h2>Function or method?</h2>
+  <div class="cols">
+    <div class="card"><h3>function: name(thing)</h3>
+<pre class="py">len(s)
+print(x)
+max(a)</pre>
+      <p>A machine. You put the thing <b>into</b> it.</p>
+    </div>
+    <div class="card"><h3>method: thing.name()</h3>
+<pre class="py">s.upper()
+a.append(5)
+s.split()</pre>
+      <p>A skill the object itself has, like <code>hero.jump()</code>. Each type has its own skills: <code>[1, 2].upper()</code> crashes, lists don't know that spell.</p>
+    </div>
+  </div>
+  <div class="q"><div class="qt"><span class="lv">QUICK</span>Function or method? <code>len(a)</code> · <code>s.lower()</code> · <code>sum(a)</code> · <code>a.extend(b)</code> · <code>s.title()</code></div>
+    <div class="btns"><button class="reveal">Reveal</button><button class="xp">+10 XP</button></div>
+<pre class="out ans sm" hidden>function · method · function · method · method</pre>
+  </div>
+</section>
+
+<section class="slide">
+  <div class="world"><span class="pill">WORLD 8</span> STRING SPELLS <span class="kind">NEW POWER</span></div>
+  <h2>Five spells for big and small letters</h2>
+  <p class="lead">Start: <code>s = 'hELLo wORLD'</code></p>
+  <table>
+    <tr><th>SPELL</th><th>RESULT</th><th>WHAT IT DOES</th></tr>
+    <tr><td class="o">s.upper()</td><td class="o">'HELLO WORLD'</td><td>all big</td></tr>
+    <tr><td class="o">s.lower()</td><td class="o">'hello world'</td><td>all small</td></tr>
+    <tr><td class="o">s.capitalize()</td><td class="o">'Hello world'</td><td>first letter big, the rest small</td></tr>
+    <tr><td class="o">s.title()</td><td class="o">'Hello World'</td><td>every word starts big</td></tr>
+    <tr><td class="o">s.swapcase()</td><td class="o">'HellO World'</td><td>big ↔ small, every letter flips</td></tr>
+  </table>
+  <p class="ru"><b>capitalize</b> — только первая буква заглавная, <b>title</b> — каждое слово с заглавной, <b>swapcase</b> — поменять регистр.</p>
+</section>
+
+<section class="slide">
+  <div class="world"><span class="pill">WORLD 8</span> STRING SPELLS <span class="kind trap">TRAP #4</span></div>
+  <h2>Spells make a <i>new</i> string</h2>
+  <div class="cols">
+    <div class="stack">
+<pre class="py">s = 'cat'
+s.upper()
+print(s)
+s = s.upper()
+print(s)</pre>
+<pre class="out">cat
+CAT</pre>
+      <p>Strings are immutable (World 3!), so <code>upper()</code> can't change <code>s</code>. It returns a new string. Save it, or it's gone.</p>
+    </div>
+    <table>
+      <tr><th></th><th>LIST .append()</th><th>STR .upper()</th></tr>
+      <tr><td>changes the original?</td><td>yes</td><td>no</td></tr>
+      <tr><td>returns</td><td class="o">None</td><td>a new string</td></tr>
+      <tr><td>how to use</td><td class="o">a.append(1)</td><td class="o">s = s.upper()</td></tr>
+    </table>
+  </div>
+</section>
+
+<section class="slide">
+  <div class="world"><span class="pill">WORLD 8</span> STRING SPELLS <span class="kind">QUEST</span></div>
+  <h2>Cast the spells</h2>
+  <div class="cols">
+    <div class="q"><div class="qt"><span class="lv">PREDICT</span>Someone typed with Caps Lock on.</div>
+<pre class="py">name = 'dAVID'
+print(name.capitalize())
+print(name.swapcase())
+print(name.upper())
+print(name)</pre>
+      <div class="btns"><button class="reveal">Reveal</button><button class="xp">+10 XP</button></div>
+<pre class="out ans" hidden>David
+David
+DAVID
+dAVID   (unchanged!)</pre>
+    </div>
+    <div class="q"><div class="qt"><span class="lv">PREDICT</span>Did the boss get smaller?</div>
+<pre class="py">x = 'BOSS'
+x.lower()
+print(x)
+print('game over'.title())</pre>
+      <div class="btns"><button class="reveal">Reveal</button><button class="xp">+10 XP</button></div>
+<pre class="out ans" hidden>BOSS
+Game Over</pre>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <div class="world"><span class="pill">WORLD 8</span> STRING SPELLS <span class="kind">QUEST</span></div>
+  <h2>Combo spells</h2>
+  <div class="cols">
+    <div class="q"><div class="qt"><span class="lv">COMBO</span>Methods can be chained, left to right.</div>
+<pre class="py">print('python is fun'.upper().split())
+print('-'.join('abc'.upper()))</pre>
+      <div class="btns"><button class="reveal">Reveal</button><button class="xp">+20 XP</button></div>
+<pre class="out ans" hidden>['PYTHON', 'IS', 'FUN']
+A-B-C
+(join can glue the letters of a string too)</pre>
+    </div>
+    <div class="q"><div class="qt"><span class="lv">WEIRD</span>Python's strange side. Guess first!</div>
+<pre class="py">print('3d game'.capitalize())
+print('3d game'.title())
+print("it's".title())</pre>
+      <div class="btns"><button class="reveal">Reveal</button><button class="xp">+20 XP</button></div>
+<pre class="out ans" hidden>3d game
+3D Game
+It'S
+title() starts a "word" after anything
+that is not a letter, even a digit or '</pre>
+    </div>
+  </div>
+</section>
+
+<!-- BOSS -->
+<section class="slide hero" id="boss">
+  <div class="world"><span class="pill" style="background:var(--pink)">FINAL</span> BOSS FIGHT</div>
+  <h1>BOSS<br>FIGHT</h1>
+  <p class="sub">Six challenges that mix everything from today. Write real code, then run it. Each solved challenge is worth 50 XP.</p>
+  <div class="hud"><span>NO HINTS</span><span>RUN YOUR CODE</span><span>50 XP EACH</span></div>
+</section>
+
+<section class="slide">
+  <div class="world"><span class="pill" style="background:var(--pink)">BOSS 1–2</span> WRITE THE PROGRAM</div>
+  <h2>Stats &amp; names</h2>
+  <div class="cols">
+    <div class="q"><div class="qt"><span class="lv">BOSS 1</span>Score analyzer. Read scores from one line and print the stats.</div>
+<pre class="py sm"><span class="c"># input</span>
+120 45 300 87
+<span class="c"># output</span>
+count: 4
+best: 300
+worst: 45
+average: 138.0</pre>
+      <div class="btns"><button class="xp">+50 XP</button></div>
+    </div>
+    <div class="q"><div class="qt"><span class="lv">BOSS 2</span>Name fixer. Fix the first programmer in history's name, in one line of code.</div>
+<pre class="py sm"><span class="c"># input</span>
+aDA lOVELACE
+<span class="c"># output</span>
+Ada Lovelace</pre>
+      <div class="btns"><button class="xp">+50 XP</button></div>
+      <div class="note">Ada Lovelace wrote the first computer program in 1843, before computers even existed.</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <div class="world"><span class="pill" style="background:var(--pink)">BOSS 3–4</span> WRITE THE PROGRAM</div>
+  <h2>Flip &amp; filter</h2>
+  <div class="cols">
+    <div class="q"><div class="qt"><span class="lv">BOSS 3</span>IP flipper. Read an address and print its parts in reverse order.</div>
+<pre class="py sm"><span class="c"># input</span>
+192.168.0.1
+<span class="c"># output</span>
+1.0.168.192</pre>
+      <div class="btns"><button class="xp">+50 XP</button></div>
+    </div>
+    <div class="q"><div class="qt"><span class="lv">BOSS 4</span>Even keeper. Use <b>one</b> <code>del</code> to keep only even numbers, then print them with commas.</div>
+<pre class="py sm">nums = list(range(1, 11))
+<span class="c"># your code here</span>
+
+<span class="c"># output</span>
+2, 4, 6, 8, 10</pre>
+      <div class="btns"><button class="xp">+50 XP</button></div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <div class="world"><span class="pill" style="background:var(--pink)">BOSS 5–6</span> PREDICT &amp; CLEAN</div>
+  <h2>The final two</h2>
+  <div class="cols">
+    <div class="q"><div class="qt"><span class="lv">BOSS 5</span>Predict without running. Then run it to check.</div>
+<pre class="py sm">a = [1, 2, 3] * 2
+del a[::2]
+a += [10]
+print(sum(a), max(a), len(a))
+print(*a, sep='')</pre>
+      <div class="btns"><button class="xp">+50 XP</button></div>
+    </div>
+    <div class="q"><div class="qt"><span class="lv">BOSS 6</span>Data cleaning, a real ML job! Messy spaces and letters in, neat names out.</div>
+<pre class="py sm">raw = '  alice BOB   cHaRlIe '
+<span class="c"># output</span>
+Alice, Bob, Charlie</pre>
+      <div class="btns"><button class="xp">+50 XP</button></div>
+      <div class="note ml">Before any AI model learns, engineers clean the data exactly like this.</div>
+    </div>
+  </div>
+</section>
+
+<!-- TEACHER -->
+<section class="slide teacher" id="answers">
+  <div class="world"><span class="pill">TEACHER</span> BOSS ANSWERS <span class="kind">HIDDEN UNTIL YOU CLICK</span></div>
+  <h2>Answer key</h2>
+  <div class="cols c3">
+    <div class="q"><div class="qt"><span class="lv">BOSS 1</span></div>
+      <div class="btns"><button class="reveal">Show</button></div>
+<pre class="out ans" hidden>a = input().split()
+for i in range(len(a)):
+    a[i] = int(a[i])
+print('count:', len(a))
+print('best:', max(a))
+print('worst:', min(a))
+print('average:',
+      sum(a) / len(a))</pre>
+    </div>
+    <div class="q"><div class="qt"><span class="lv">BOSS 2</span></div>
+      <div class="btns"><button class="reveal">Show</button></div>
+<pre class="out ans" hidden>print(input().title())</pre>
+      <div class="qt"><span class="lv">BOSS 3</span></div>
+      <div class="btns"><button class="reveal">Show</button></div>
+<pre class="out ans" hidden>ip = input().split('.')
+print('.'.join(ip[::-1]))</pre>
+      <div class="qt"><span class="lv">BOSS 4</span></div>
+      <div class="btns"><button class="reveal">Show</button></div>
+<pre class="out ans" hidden>del nums[::2]
+print(*nums, sep=', ')</pre>
+    </div>
+    <div class="q"><div class="qt"><span class="lv">BOSS 5</span></div>
+      <div class="btns"><button class="reveal">Show</button></div>
+<pre class="out ans" hidden>[1,2,3,1,2,3] → del → [2,1,3]
++= [10] → [2,1,3,10]
+16 10 4
+21310</pre>
+      <div class="qt"><span class="lv">BOSS 6</span></div>
+      <div class="btns"><button class="reveal">Show</button></div>
+<pre class="out ans" hidden>names = raw.split()
+for i in range(len(names)):
+    names[i] = names[i].capitalize()
+print(', '.join(names))</pre>
+    </div>
+  </div>
+</section>
+
+<!-- END -->
+<section class="slide hero">
+  <div class="world"><span class="pill">LEVEL COMPLETE</span> SAVING PROGRESS…</div>
+  <h1>LEVEL 7<br>CLEARED</h1>
+  <div class="big" id="finalxp">0 XP</div>
+  <p class="sub">Homework quest: read your friends' names from one line, fix their capitals with <code>title()</code>, and print them numbered, one per line: <code>1 Ada</code>, <code>2 Alan</code>, …</p>
+</section>
+
+</div></div>
+
+<div class="bar">
+  <button id="prev" aria-label="Previous slide">◀</button>
+  <span id="count">1 / 1</span>
+  <div class="prog"><i id="prog"></i></div>
+  <span class="xpv" id="xp">0 XP</span>
+  <span class="hint">← → · A = all answers</span>
+  <button id="next" aria-label="Next slide">▶</button>
+</div>
+
+<script>
+(function () {
+  // tiny Python highlighter
+  var KW = /^(for|in|if|else|while|def|return|and|or|not|del|True|False|None)$/;
+  var BI = /^(print|len|sum|min|max|int|str|input|range|list)$/;
+  function esc(t) { return t.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
+  function hl(src) {
+    var re = /(#[^\n]*)|('(?:[^'\\\n]|\\.)*'|"(?:[^"\\\n]|\\.)*")|(\b\d+(?:\.\d+)?\b)|([A-Za-z_]\w*)/g, out = '', last = 0, m;
+    while ((m = re.exec(src))) {
+      out += esc(src.slice(last, m.index));
+      if (m[1]) out += '<span class="c">' + esc(m[1]) + '</span>';
+      else if (m[2]) out += '<span class="s">' + esc(m[2]) + '</span>';
+      else if (m[3]) out += '<span class="n">' + m[3] + '</span>';
+      else if (KW.test(m[4])) out += '<span class="k">' + m[4] + '</span>';
+      else if (BI.test(m[4])) out += '<span class="b">' + m[4] + '</span>';
+      else out += m[4];
+      last = re.lastIndex;
+    }
+    return out + esc(src.slice(last));
+  }
+  document.querySelectorAll('pre.py').forEach(function (p) {
+    if (p.querySelector('span')) { // keep hand-written comment spans, highlight the rest
+      var parts = p.innerHTML.split(/(<span class="c">[\s\S]*?<\/span>)/);
+      p.innerHTML = parts.map(function (x) { return x.indexOf('<span') === 0 ? x : hl(x.replace(/&gt;/g, '>').replace(/&lt;/g, '<').replace(/&amp;/g, '&')); }).join('');
+    } else p.innerHTML = hl(p.textContent);
+  });
+
+  var deck = document.getElementById('deck');
+  var slides = Array.prototype.slice.call(deck.querySelectorAll('.slide'));
+  var cur = 0, xp = 0;
+  try { xp = parseInt(localStorage.getItem('listlab-xp') || '0', 10) || 0; } catch (e) {}
+
+  function fit() {
+    var vw = window.innerWidth - 32, vh = window.innerHeight - 72;
+    var s = Math.min(vw / 1280, vh / 720);
+    deck.style.transform = 'scale(' + s + ')';
+  }
+  function show(i) {
+    cur = Math.max(0, Math.min(slides.length - 1, i));
+    slides.forEach(function (s, k) { s.classList.toggle('on', k === cur); });
+    document.getElementById('count').textContent = (cur + 1) + ' / ' + slides.length;
+    document.getElementById('prog').style.width = ((cur + 1) / slides.length * 100) + '%';
+    if (location.hash !== '#slide-' + (cur + 1)) history.replaceState(null, '', '#slide-' + (cur + 1));
+  }
+  function setXP() {
+    document.getElementById('xp').textContent = xp + ' XP';
+    document.getElementById('finalxp').textContent = xp + ' XP';
+    try { localStorage.setItem('listlab-xp', String(xp)); } catch (e) {}
+  }
+
+  deck.addEventListener('click', function (e) {
+    var b = e.target.closest('button');
+    if (!b) return;
+    if (b.classList.contains('reveal')) {
+      var a = b.parentElement.nextElementSibling;
+      if (a && a.classList.contains('ans')) { a.hidden = !a.hidden; b.textContent = a.hidden ? b.dataset.l : 'Hide'; }
+    } else if (b.classList.contains('xp') && !b.disabled) {
+      var n = parseInt(b.textContent.replace(/\D/g, ''), 10) || 10;
+      xp += n; b.disabled = true; b.textContent = '✓ +' + n; setXP();
+    } else if (b.dataset.go) {
+      var t = document.getElementById(b.dataset.go);
+      if (t) show(slides.indexOf(t));
+    }
+  });
+  document.querySelectorAll('button.reveal').forEach(function (b) { b.dataset.l = b.textContent; });
+
+  document.getElementById('prev').onclick = function () { show(cur - 1); };
+  document.getElementById('next').onclick = function () { show(cur + 1); };
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'ArrowRight' || e.key === 'PageDown' || (e.key === ' ' && e.target.tagName !== 'BUTTON')) { e.preventDefault(); show(cur + 1); }
+    else if (e.key === 'ArrowLeft' || e.key === 'PageUp') { e.preventDefault(); show(cur - 1); }
+    else if (e.key === 'a' || e.key === 'A') {
+      var as = slides[cur].querySelectorAll('.ans'), anyHidden = Array.prototype.some.call(as, function (x) { return x.hidden; });
+      as.forEach(function (x) { x.hidden = !anyHidden; var b = x.previousElementSibling && x.previousElementSibling.querySelector('.reveal'); if (b) b.textContent = anyHidden ? 'Hide' : b.dataset.l; });
+    } else if (e.key === 'Home') show(0); else if (e.key === 'End') show(slides.length - 1);
+  });
+  var tx = null;
+  document.addEventListener('touchstart', function (e) { tx = e.touches[0].clientX; }, { passive: true });
+  document.addEventListener('touchend', function (e) { if (tx === null) return; var dx = e.changedTouches[0].clientX - tx; if (Math.abs(dx) > 60) show(cur + (dx < 0 ? 1 : -1)); tx = null; });
+
+  window.addEventListener('resize', fit);
+  window.addEventListener('hashchange', function () { var m = /slide-(\d+)/.exec(location.hash); if (m) show(+m[1] - 1); });
+  fit(); setXP();
+  var m = /slide-(\d+)/.exec(location.hash); show(m ? +m[1] - 1 : 0);
+})();
+</script>
+
+</body></html>
