@@ -653,11 +653,13 @@ const mine = pi => !!(G && G.players[pi] && G.players[pi].owner === ME);
 const humanOwners = () => [...new Set(G.players.filter(p => !p.bot && !p.offline).map(p => p.owner))];
 function sendTo(c, msg) { try { if (c && c.open) c.send(JSON.stringify(msg)); } catch (e) {} }
 function broadcast(msg) { if (NET.mode === 'host') for (const c of NET.conns.values()) sendTo(c, msg); }
-function sync() { if (!isHost() || !G) return; broadcast({ t: 'state', G }); render(); }
+function sync() { lastSync = Date.now(); if (!isHost() || !G) return; broadcast({ t: 'state', G }); render(); }
 function send(msg) { if (isHost()) handle(msg, ME); else sendTo(NET.host, msg); }
 let waiter = null;
 function waitFor(kind, ms) { return new Promise(r => { waiter = { kind, r }; if (ms) setTimeout(() => { if (waiter && waiter.kind === kind) { waiter = null; r(null); } }, fast() ? 5 : ms); }); }
 function resolveWait(kind, val) { if (waiter && waiter.kind === kind) { const w = waiter; waiter = null; w.r(val === undefined ? true : val); } }
+function judgeCheck() { if (G && G.view && G.view.k === 'bot' && G.view.stage === 'judge' && humanOwners().every(o => o in G.view.judged)) resolveWait('judge'); }
+const votedNow = v => humanOwners().filter(o => o in v.judged).length;
 const viewOf = (k, from) => G.view && G.view.k === k && G.players[G.view.pi].owner === from;
 
 function handle(m, from) {
@@ -676,7 +678,7 @@ function handle(m, from) {
     case 'buy': if (viewOf('shop', from)) buy(G.view.pi, String(m.id)); break;
     case 'shopDone': if (viewOf('shop', from)) resolveWait('shop'); break;
     case 'judge': if (G.view && G.view.k === 'bot' && G.view.stage === 'judge' && humanOwners().includes(from) && !(from in G.view.judged) && (m.v === 'ok' || m.v === 'bad')) {
-      G.view.judged[from] = m.v; sync(); if (humanOwners().every(o => o in G.view.judged)) resolveWait('judge'); } break;
+      G.view.judged[from] = m.v; sync(); judgeCheck(); } break;
     case 'botOk': if (G.view && G.view.k === 'bot' && G.view.stage === 'result' && humanOwners().includes(from)) resolveWait('botOk'); break;
   }
 }
@@ -685,8 +687,9 @@ function hello(m, from) {
   NET.names[from] = name;
   if (!G) { NET.guests = NET.guests.filter(g => g.peer !== from && g.name.toLowerCase() !== name.toLowerCase()); NET.guests.push({ peer: from, name, av }); renderLobby(); return; }
   const p = G.players.find(q => !q.bot && !q.hostOwn && q.name.toLowerCase() === name.toLowerCase());
-  if (p) { const was = p.offline; if (p.tmpOwner) p.tmpOwner = from; else p.owner = from; p.offline = false; if (was) log(`${p.name} is back online!`); }
-  sync();
+  if (p) { const was = p.offline, old = p.tmpOwner || p.owner; if (p.tmpOwner) p.tmpOwner = from; else p.owner = from; p.offline = false; if (was) log(`${p.name} is back online!`);
+    if (G.view && G.view.judged && old !== from && old in G.view.judged && !(from in G.view.judged)) G.view.judged[from] = G.view.judged[old]; }
+  sync(); judgeCheck();
 }
 function dropConn(peerId, conn) {
   if (conn && NET.conns.get(peerId) !== conn) return;
@@ -694,7 +697,7 @@ function dropConn(peerId, conn) {
   if (!G) { NET.guests = NET.guests.filter(g => g.peer !== peerId); renderLobby(); return; }
   let any = false;
   G.players.forEach(p => { if (p.owner === peerId && !p.offline) { p.offline = true; any = true; log(`${p.name} lost the connection. They can rejoin with the same code and name, or the teacher can play for them.`); } });
-  if (any) { if (G.view && G.view.k === 'bot' && G.view.stage === 'judge' && humanOwners().every(o => o in G.view.judged)) resolveWait('judge'); sync(); }
+  if (any) { judgeCheck(); sync(); }
 }
 const PEERJS = 'https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js';
 function loadPeer() {
@@ -1003,12 +1006,12 @@ function renderView() {
 }
 function takeoverBtn(v) {
   if (NET.mode !== 'host' || !G.view) return;
-  const p = G.players[v.pi], waitingJudge = v.k === 'bot' && v.stage === 'judge' && ME in v.judged;
+  const p = G.players[v.pi], waitingJudge = v.k === 'bot' && ((v.stage === 'judge' && ME in v.judged) || v.stage === 'result');
   if (!waitingJudge && (p.bot || mine(v.pi) || !['pz', 'gift', 'shop'].includes(v.k))) return;
-  mbox.insertAdjacentHTML('beforeend', `<div class="row" style="border-top:1px dashed var(--line);padding-top:12px"><button class="btn ghost" id="takeBtn" style="min-height:40px;font-size:14px">${waitingJudge ? '⏭ Don’t wait, show the answer' : '🛟 Stuck? Play this turn for ' + esc(p.name)}</button></div>`);
+  mbox.insertAdjacentHTML('beforeend', `<div class="row" style="border-top:1px dashed var(--line);padding-top:12px"><button class="btn ghost" id="takeBtn" style="min-height:40px;font-size:14px">${waitingJudge ? (v.stage === 'result' ? '🛟 Stuck? Move the game on' : '⏭ Don’t wait, show the answer') : '🛟 Stuck? Play this turn for ' + esc(p.name)}</button></div>`);
   $('#takeBtn').onclick = () => {
     const w = G.view; if (!w) return;
-    if (w.k === 'bot') { resolveWait('judge'); return; }
+    if (w.k === 'bot') { rescue(); return; }
     const q = G.players[w.pi]; if (q.owner !== ME) { q.tmpOwner = q.owner; q.owner = ME; }
     if (w.k === 'pz') w.id++;
     shownKey = ''; sync();
@@ -1229,7 +1232,7 @@ function drawBot(v, p) {
   const iJudge = G.players.some(q => !q.bot && q.owner === ME);
   if (v.stage === 'judge') {
     if (iJudge && !(ME in v.judged)) h += `<p class="q">Did ${esc(p.name)} get it right? Check back to find out!</p><div class="row"><button class="btn green" data-judge="ok">✓ Correct</button><button class="btn" style="background:var(--bad);color:#fff;box-shadow:0 4px 0 #9e322f" data-judge="bad">✗ There is a mistake</button></div>`;
-    else h += `<p class="wait">Waiting for everyone to decide… (${Object.keys(v.judged).length}/${humanOwners().length})</p>`;
+    else h += `<p class="wait">Waiting for everyone to decide… (${votedNow(v)}/${humanOwners().length})</p>`;
   }
   if (v.stage === 'result') {
     h += `<div class="sol"><p>Check back with x = ${esc(v.ansX)}: ${esc(v.check)}</p>${v.wrong ? `<p>Correct answer: <b>${esc(v.correct)}</b></p>` : ''}</div>`;
@@ -1242,6 +1245,17 @@ function drawBot(v, p) {
 }
 
 /* ---------------- game logic (runs on the host only) ---------------- */
+let lastSync = Date.now();
+setInterval(() => {
+  if (!G || !isHost() || G.over) return;
+  judgeCheck();
+  if ((G.view || G.busy) && !waiter && Date.now() - lastSync > (fast() ? 3000 : 150000)) { lastSync = Date.now(); rescue(); }
+}, fast() ? 200 : 5000);
+function rescue() {
+  if (waiter) { const k = waiter.kind; resolveWait(k, k === 'pz' ? { mistakes: 1, hints: 0 } : undefined); return; }
+  if (!G || G.over) return;
+  log('The teacher moved the game on.'); G.view = null; G.rolling = false; G.turn = (G.turn + 1) % G.players.length; store(); next();
+}
 async function next() {
   if (!G || G.over) return;
   G.players.forEach(q => { if (q.tmpOwner) { q.owner = q.tmpOwner; if (!NET.conns.has(q.tmpOwner)) q.offline = true; delete q.tmpOwner; } });
@@ -1392,6 +1406,7 @@ function gameOver() {
 }
 addEventListener('pagehide', () => store());
 window.__wg = { get G() { return G; }, get pz() { return localPz; } };
+if (window.__fast) window.__wgx = c => eval(c);
 renderSetup();
 }
 </script>
