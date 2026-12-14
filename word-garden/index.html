@@ -461,9 +461,42 @@ const TPL = [
     s: 'A candle is [S] cm tall and burns [a] cm every hour. It must stay at least [L] cm tall. For how many whole hours can it burn?',
     dis: 'The candle cost $[d].', means: ['the number of hours the candle burns', 'the height it must keep', 'the cm it burns each hour'],
     lab: { S: 'height at the start', a: 'cm burned each hour', L: 'the least height' }, ans: v => `It can burn for at most ${v} hours.`, bad: v => `It must burn for at least ${v} hours.` }
-
+  ,
+  ...['padd', 'psub', 'pmul', 'pdiv', 'pneg', 'p2'].map(k => ({ k, pure: true, gen: () => genPure(k), means: ['x'], ans: () => '' }))
 ];
-const LEVELS = { two: ['rate', 'more', 'fewer', 'left', 'split'], like: ['combine', 'together', 'rect'], mix: ['rate', 'more', 'fewer', 'left', 'split', 'combine', 'together', 'rect'], ineq: ['irate', 'imore', 'ileft'] };
+const LEVELS = { two: ['rate', 'more', 'fewer', 'left', 'split'], like: ['combine', 'together', 'rect'], mix: ['rate', 'more', 'fewer', 'left', 'split', 'combine', 'together', 'rect'], ineq: ['irate', 'imore', 'ileft'], ineq1: ['padd', 'psub', 'pmul', 'pdiv'] };
+const PURE_STAR = ['pneg', 'pneg', 'p2'];
+
+/* ---- first-steps inequalities (no story) ---- */
+const FLIP = { '<': '>', '>': '<', '≤': '≥', '≥': '≤' }, TOG = { '<': '≤', '≤': '<', '>': '≥', '≥': '>' };
+const WORD = { '<': 'is less than', '>': 'is greater than', '≤': 'is less than or equal to', '≥': 'is greater than or equal to' };
+function genPure(k) {
+  const rel = pick(['<', '>', '≤', '≥']), v = { rel, fr: rel };
+  if (k === 'padd') { v.b = R(2, 9); v.B = R(-3, 10); v.c = v.B + v.b; v.lhs = `x + ${v.b}`; v.plan = [`Subtract ${v.b} from both sides`, `Add ${v.b} to both sides`, `Divide both sides by ${v.b}`]; }
+  else if (k === 'psub') { v.b = R(2, 9); v.B = R(-2, 12); v.c = v.B - v.b; v.lhs = `x − ${v.b}`; v.plan = [`Add ${v.b} to both sides`, `Subtract ${v.b} from both sides`, `Multiply both sides by ${v.b}`]; }
+  else if (k === 'pmul') { v.a = R(2, 6); v.B = R(-2, 9); v.c = v.a * v.B; v.lhs = `${v.a}x`; v.plan = [`Divide both sides by ${v.a}`, `Subtract ${v.a} from both sides`, `Multiply both sides by ${v.a}`]; }
+  else if (k === 'pdiv') { v.a = R(2, 5); v.c = R(-2, 7); v.B = v.c * v.a; v.lhs = `x/${v.a}`; v.plan = [`Multiply both sides by ${v.a}`, `Divide both sides by ${v.a}`, `Subtract ${v.a} from both sides`]; }
+  else if (k === 'pneg') { v.a = R(2, 5); v.B = R(-4, 6); v.c = -v.a * v.B; v.fr = FLIP[rel]; v.lhs = `−${v.a}x`; v.plan = [`Divide both sides by −${v.a}`, `Add ${v.a} to both sides`, `Subtract ${v.a} from both sides`]; }
+  else { v.a = R(2, 5); v.b = R(1, 9); v.B = R(-2, 8); v.c = v.a * v.B + v.b; v.lhs = `${v.a}x + ${v.b}`; v.plan = [`First subtract ${v.b}, then divide by ${v.a}`, `First divide by ${v.a}, then subtract ${v.b}`, `First add ${v.b}, then multiply by ${v.a}`]; }
+  v.planOrder = shuffle([0, 1, 2]);
+  const d = (v.fr === '<' || v.fr === '≤') ? -1 : 1, strict = v.fr === '<' || v.fr === '>';
+  const out1 = v.B - d * R(1, 2), out2 = v.B - d * R(3, 5);
+  v.x = strict || Math.random() < 0.5 ? v.B + d * R(1, 3) : v.B;
+  v.tests = shuffle([{ n: v.x, ok: true }, { n: strict ? v.B : out1, ok: false }, { n: strict ? out1 : out2, ok: false }]);
+  return v;
+}
+const pureVal = (k, v, x) => ({ padd: x + v.b, psub: x - v.b, pmul: v.a * x, pdiv: x / v.a, pneg: -v.a * x, p2: v.a * x + v.b })[k];
+const pureExpr = (k, v, x) => ({ padd: `${F(x)} + ${v.b}`, psub: `${F(x)} − ${v.b}`, pmul: `${v.a}(${F(x)})`, pdiv: `${F(x)} ÷ ${v.a}`, pneg: `−${v.a}(${F(x)})`, p2: `${v.a}(${F(x)}) + ${v.b}` })[k];
+function nlSVG(B, fr) {
+  const W = 340, x0 = 25, st = 29, cx = x0 + 5 * st, y = 22, closed = fr === '≤' || fr === '≥', left = fr === '<' || fr === '≤', blue = '#3d8bd9';
+  let s = `<svg viewBox="0 0 ${W} 48" width="100%" style="max-width:340px;display:block" role="img" aria-label="number line">`;
+  s += `<line x1="6" y1="${y}" x2="${W - 6}" y2="${y}" stroke="#8a7a68" stroke-width="2"/><path d="M4 ${y}l8 -5v10zM${W - 4} ${y}l-8 -5v10z" fill="#8a7a68"/>`;
+  for (let i = 0; i <= 10; i++) { const X = x0 + i * st; s += `<line x1="${X}" y1="${y - 5}" x2="${X}" y2="${y + 5}" stroke="#8a7a68" stroke-width="1.5"/><text x="${X}" y="${y + 21}" font-size="12" text-anchor="middle" fill="#5a4a3a" font-weight="${i === 5 ? 800 : 500}">${F(B - 5 + i)}</text>`; }
+  const ex = left ? 12 : W - 12;
+  s += `<line x1="${cx}" y1="${y}" x2="${ex}" y2="${y}" stroke="${blue}" stroke-width="6" stroke-linecap="round"/><path d="${left ? `M2 ${y}l14 -8v16z` : `M${W - 2} ${y}l-14 -8v16z`}" fill="${blue}"/>`;
+  s += `<circle cx="${cx}" cy="${y}" r="7.5" fill="${closed ? blue : '#fff'}" stroke="${blue}" stroke-width="3"/></svg>`;
+  return s;
+}
 
 function derive(k, v) {
   if (k === 'rate' || k === 'more') v.T = v.a * v.x + v.b;
@@ -488,13 +521,23 @@ function skel(k) {
 }
 const slotVal = (v, key) => v[key === 'k2' ? 'k' : key];
 function eqText(k, v) {
+  if (v.lhs) return `${v.lhs} ${v.rel} ${F(v.c)}`;
   return { rate: `${v.a}x + ${v.b} = ${v.T}`, more: `${v.a}x + ${v.b} = ${v.T}`, fewer: `${v.a}x − ${v.b} = ${v.T}`, left: `${v.S} − ${v.a}x = ${F(v.L)}`,
     split: `x ÷ ${v.n} + ${v.e} = ${v.T}`, combine: `${v.a}x + ${v.b}x = ${v.T}`, together: `x + ${v.k}x = ${v.T}`, rect: `x + ${v.k}x + x + ${v.k}x = ${v.P}`,
     irate: `${v.a}x + ${v.b} ${v.rel} ${v.T}`, imore: `${v.a}x + ${v.b} ${v.rel} ${v.T}`, ileft: `${v.S} − ${v.a}x ${v.rel} ${v.L}` }[k];
 }
 function solveSteps(k, v) {
   const div = (c, from) => ({ ins: `Undo the × ${c}: divide both sides by ${c}.`, pre: 'x = ', post: '', ans: v.x, hint: `${F(from)} ÷ ${c} = ?` });
+  const keep = 'The sign stays the same.';
   switch (k) {
+    case 'padd': return [{ ins: `Subtract ${v.b} from both sides. ${keep}`, pre: `x ${v.rel} `, post: '', ans: v.B, hint: `${F(v.c)} − ${v.b} = ?` }];
+    case 'psub': return [{ ins: `Add ${v.b} to both sides. ${keep}`, pre: `x ${v.rel} `, post: '', ans: v.B, hint: `${F(v.c)} + ${v.b} = ?` }];
+    case 'pmul': return [{ ins: `Divide both sides by ${v.a}. ${v.a} is positive, so the sign stays the same.`, pre: `x ${v.rel} `, post: '', ans: v.B, hint: `${F(v.c)} ÷ ${v.a} = ?` }];
+    case 'pdiv': return [{ ins: `Multiply both sides by ${v.a}. ${v.a} is positive, so the sign stays the same.`, pre: `x ${v.rel} `, post: '', ans: v.B, hint: `${F(v.c)} × ${v.a} = ?` }];
+    case 'pneg': return [{ choice: true, ins: `Divide both sides by −${v.a}. What happens to the ${v.rel} sign?`, opts: [`It stays ${v.rel}`, `It flips to ${v.fr}`], ok: 1, text: `÷(−${v.a}) flips the sign: ${v.rel} becomes ${v.fr}`, hint: 'Multiplying or dividing by a NEGATIVE number flips the sign.' },
+      { ins: `Now divide: ${F(v.c)} ÷ (−${v.a}).`, pre: `x ${v.fr} `, post: '', ans: v.B, hint: `${F(v.c)} ÷ (−${v.a}) = ?  Same signs → positive, different signs → negative.` }];
+    case 'p2': return [{ ins: `Subtract ${v.b} from both sides. ${keep}`, pre: `${v.a}x ${v.rel} `, post: '', ans: v.c - v.b, hint: `${F(v.c)} − ${v.b} = ?` },
+      { ins: `Divide both sides by ${v.a}. ${v.a} is positive, so the sign stays the same.`, pre: `x ${v.rel} `, post: '', ans: v.B, hint: `${F(v.c - v.b)} ÷ ${v.a} = ?` }];
     case 'rate': case 'more': return [{ ins: `Undo the + ${v.b}: subtract ${v.b} from both sides.`, pre: `${v.a}x = `, post: '', ans: v.T - v.b, hint: `${v.T} − ${v.b} = ?` }, div(v.a, v.T - v.b)];
     case 'fewer': return [{ ins: `Undo the − ${v.b}: add ${v.b} to both sides.`, pre: `${v.a}x = `, post: '', ans: v.T + v.b, hint: `${v.T} + ${v.b} = ?` }, div(v.a, v.T + v.b)];
     case 'left': return [{ ins: `Subtract ${v.S} from both sides.`, pre: `−${v.a}x = `, post: '', ans: v.L - v.S, hint: `${F(v.L)} − ${v.S} = ?` },
@@ -512,6 +555,7 @@ function solveSteps(k, v) {
   }
 }
 function checkOf(k, v, x) {
+  if (v.lhs) return { e: pureExpr(k, v, x), val: pureVal(k, v, x), t: v.c, rel: v.rel };
   switch (k) {
     case 'rate': case 'more': return { e: `${v.a}(${F(x)}) + ${v.b}`, val: v.a * x + v.b, t: v.T };
     case 'fewer': return { e: `${v.a}(${F(x)}) − ${v.b}`, val: v.a * x - v.b, t: v.T };
@@ -525,8 +569,14 @@ function checkOf(k, v, x) {
   }
 }
 function makeProblem(chal, level) {
-  const pool = TPL.filter(t => LEVELS[level].includes(t.k));
+  const pool = TPL.filter(t => (level === 'ineq1' && chal ? PURE_STAR : LEVELS[level]).includes(t.k));
   const t = pick(pool);
+  if (t.pure) {
+    const v = t.gen(), eq = eqText(t.k, v);
+    return { ti: TPL.indexOf(t), t, k: t.k, v, chal, text: `Solve the inequality ${eq} and show it on a number line.`, step: 0, sub: 0, fill: {}, op: {}, sel: null, hints: 0, mistakes: 0,
+      steps: solveSteps(t.k, v), msg: '', cls: '', means: shuffle(['<', '>', '≤', '≥'].map(r => ({ m: WORD[r], ok: r === v.rel }))),
+      answers: shuffle([{ g: v.fr, ok: true }, { g: TOG[v.fr], ok: false }, { g: FLIP[v.fr], ok: false }]) };
+  }
   let v, text, keys;
   for (let g = 0; g < 80; g++) {
     v = t.gen(); if (t.rel) v.rel = t.rel; derive(t.k, v); v.d = R(11, 45);
@@ -704,7 +754,7 @@ function renderSetup() {
   $('#players').querySelectorAll('[data-av]').forEach(e => e.onclick = () => { const r = setupRows[+e.dataset.av]; r.av = AVATARS[(AVATARS.indexOf(r.av) + 1) % AVATARS.length]; renderSetup(); });
   $('#players').querySelectorAll('[data-name]').forEach(e => e.oninput = () => { setupRows[+e.dataset.name].name = e.value; });
   $('#players').querySelectorAll('[data-bot]').forEach(e => e.onchange = () => { setupRows[+e.dataset.bot].bot = e.value === 'b'; });
-  const lv = [['two', 'Two-step stories', 'like 2x + 3 = 19'], ['like', 'Combine like terms', 'like 4x + 5x = 72'], ['mix', 'Mixed', 'both kinds'], ['ineq', 'Inequalities ✨ new', 'like 15x + 20 ≤ 110']];
+  const lv = [['two', 'Two-step stories', 'like 2x + 3 = 19'], ['like', 'Combine like terms', 'like 4x + 5x = 72'], ['mix', 'Mixed', 'both kinds'], ['ineq1', 'Inequalities: first steps 🌱', 'like x + 4 < 9 · no stories'], ['ineq', 'Inequality stories ✨', 'like 15x + 20 ≤ 110']];
   $('#levelOpts').innerHTML = lv.map(([id, t, s]) => `<button class="opt" data-lv="${id}" aria-pressed="${setupSet.level === id}">${t}<small>${s}</small></button>`).join('');
   $('#levelOpts').querySelectorAll('[data-lv]').forEach(e => e.onclick = () => { setupSet.level = e.dataset.lv; renderSetup(); });
   const gl = [[3, 'Quick game', '3 decorations · about 20 min'], [4, 'Normal game', '4 decorations · about 30 min'], [6, 'Long game', '6 decorations']];
@@ -920,11 +970,11 @@ function retryLater(btn) {
 }
 function headHTML(p, chal, extra = '') {
   return `<div class="mhead"><span class="tok" style="background:${p.color};width:36px;height:36px">${esc(p.av)}</span><h3 style="font-size:22px">${esc(p.name)}</h3>
-    <span class="badge${chal ? ' chal' : ''}">${chal ? '⭐ Star problem' : '🌼 Word problem'}</span>${extra}</div>`;
+    <span class="badge${chal ? ' chal' : ''}">${chal ? '⭐ Star problem' : G && G.set && G.set.level === 'ineq1' ? '🌼 Inequality' : '🌼 Word problem'}</span>${extra}</div>`;
 }
 
 /* ---------------- word problem: owner solves, others watch live ---------------- */
-const STEPS = ['Read', 'Equation', 'Solve', 'Check', 'Answer'];
+const STEPS = ['Read', 'Equation', 'Solve', 'Check', 'Answer'], PSTEPS = ['Sign', 'Plan', 'Solve', 'Test', 'Graph'];
 const CLUES = /\b(each|every|per|in total|total|altogether|at most|at least|no more than|cannot spend more|more than|fewer than|times as many|times as long|times|left|equally|share|splits|together)\b/gi;
 function fromSnap(s) {
   const t = TPL[s.ti], v = s.v || {};
@@ -947,10 +997,28 @@ function potHTML(z) { const base = z.chal ? 5 : 3, left = Math.max(0, base - z.m
   return `<span class="potc">${Array.from({ length: base }, (_, i) => `<i class="${i < left ? '' : 'lost'}">🪙</i>`).join('')}</span><span class="potl">${left ? left + ' coin' + (left > 1 ? 's' : '') + ' to win' : 'no coins left'}</span>`; }
 function drawPz(z, p, ro) {
   const v = z.v, dis = ro ? 'disabled' : '';
-  let h = headHTML(p, z.chal, `<span class="pot" id="pot" title="Each mistake or hint costs 1 coin">${potHTML(z)}</span><div class="dots">${STEPS.map((s, i) => `<span class="${i === z.step ? 'on' : i < z.step ? 'done' : ''}">${i + 1}. ${s}</span>`).join('')}</div>`);
+  let h = headHTML(p, z.chal, `<span class="pot" id="pot" title="Each mistake or hint costs 1 coin">${potHTML(z)}</span><div class="dots">${(z.t.pure ? PSTEPS : STEPS).map((s, i) => `<span class="${i === z.step ? 'on' : i < z.step ? 'done' : ''}">${i + 1}. ${s}</span>`).join('')}</div>`);
   if (ro) h += `<p class="wait" style="margin:0 0 8px">👀 You are watching ${esc(p.name)} solve. Solve it in your head too!</p>`;
   h += `<div class="story">${storyHTML(z, !ro && z.step === 1)}</div>`;
-  if (z.step === 0) {
+  const pe = z.t.pure ? esc(eqText(z.k, v)) : '';
+  if (z.t.pure && z.step === 0) {
+    h += `<p class="q">Step 1. Read it aloud. What does the sign mean?</p><p class="tip">&lt; less than · &gt; greater than · the little line under the sign means “or equal to”.</p><div class="choices">` +
+      z.means.map((o, i) => `<button class="choice" data-mean="${i}" ${dis}>${esc(v.lhs)} <u>${esc(o.m)}</u> ${F(v.c)}</button>`).join('') + '</div>' + (ro ? '' : `<div class="row"><button class="btn ghost" data-act="hint">💡 Hint (−1 🪙)</button></div>`);
+  } else if (z.t.pure && z.step === 1) {
+    h += `<p class="q">Step 2. Make a plan: how do you get x alone?</p><p class="line">${pe}</p><p class="tip">Do the opposite of what is done to x: + ↔ −, × ↔ ÷.</p><div class="choices">` +
+      v.planOrder.map(i => `<button class="choice" data-plan="${i}" ${dis}>${esc(v.plan[i])}</button>`).join('') + '</div>' + (ro ? '' : `<div class="row"><button class="btn ghost" data-act="hint">💡 Hint (−1 🪙)</button></div>`);
+  } else if (z.t.pure && z.step === 3) {
+    h += `<p class="q">Step 4. Test it: which number is a solution?</p><p class="line">${pe}</p><p class="line">${esc(stepLine(z.steps[z.steps.length - 1]))}</p><p class="tip">Put the number in for x. Is the statement true?</p><div class="choices" style="grid-template-columns:repeat(3,1fr)">` +
+      v.tests.map((o, i) => `<button class="choice" style="text-align:center;font-size:22px" data-test="${i}" ${dis}>x = ${F(o.n)}</button>`).join('') + '</div>' + (ro ? '' : `<div class="row"><button class="btn ghost" data-act="hint">💡 Hint (−1 🪙)</button></div>`);
+  } else if (z.t.pure && z.step === 4) {
+    h += `<p class="q">Step 5. Which number line shows x ${v.fr} ${F(v.B)}?</p><p class="tip">○ open circle for &lt; and &gt; · ● closed circle for ≤ and ≥ · the arrow points to the numbers that work.</p><div class="choices">` +
+      z.answers.map((o, i) => `<button class="choice" data-ansopt="${i}" ${dis}>${nlSVG(v.B, o.g)}</button>`).join('') + '</div>' + (ro ? '' : `<div class="row"><button class="btn ghost" data-act="hint">💡 Hint (−1 🪙)</button></div>`);
+  } else if (z.t.pure && z.step === 5) {
+    const perfect = z.mistakes === 0 && z.hints === 0, c = checkOf(z.k, v, v.x);
+    h += `<div class="sol"><p>${pe}</p>${z.steps.map(s => `<p>${esc(stepLine(s))}</p>`).join('')}<p>Test: x = ${F(v.x)} → ${esc(c.e)} = ${F(c.val)} ${c.rel} ${F(c.t)} ✓</p><p><b>x ${v.fr} ${F(v.B)}</b></p>${nlSVG(v.B, v.fr)}</div>
+      <p class="reward">${z.coins ? `+${z.coins} coin${z.coins > 1 ? 's' : ''} 🪙${perfect ? ' and a flower 🌸 (perfect!)' : ''}` : 'No coins this time 😕'}</p>
+      <p class="tip">${perfect ? 'No mistakes and no hints. Brilliant!' : z.coins ? 'Mistakes and hints cost coins. Read carefully before you tap!' : 'Too many guesses or hints. Slow down and think, then every coin is yours next time!'}</p>` + (ro ? '' : `<div class="row"><button class="btn green" data-act="collect">Collect and continue</button></div>`);
+  } else if (z.step === 0) {
     h += `<p class="q">Step 1. Read carefully. What does x stand for?</p><p class="tip">Tip: x is always the thing the question asks for. Look at the last sentence.</p><div class="choices">` +
       z.means.map((o, i) => `<button class="choice" data-mean="${i}" ${dis}>x = ${esc(o.m)}</button>`).join('') + '</div>';
   } else if (z.step === 1) {
@@ -1000,6 +1068,10 @@ mbox.addEventListener('click', e => {
   const v = z.v;
   if (b.dataset.mean !== undefined) {
     const o = z.means[+b.dataset.mean];
+    if (z.t.pure) {
+      if (!o.ok) return pzMiss('Not quite. < less than, > greater than. A line under the sign adds “or equal to”.', b);
+      z.step = 1; return redraw(`Yes! ${v.lhs} ${o.m} ${F(v.c)}. Now: how do we get x alone?`, 'good');
+    }
     if (!o.ok) return pzMiss('Not quite. Read the question at the end again: what are we trying to find?', b);
     z.step = 1; return redraw('Yes! Now turn the story into an equation.', 'good');
   }
@@ -1011,6 +1083,15 @@ mbox.addEventListener('click', e => {
   }
   if (b.dataset.op) { z.op[b.dataset.op] = z.op[b.dataset.op] === '+' ? '−' : '+'; return redraw(); }
   if (b.dataset.rel) { const R4 = ['<', '>', '≤', '≥']; z.rel = R4[(R4.indexOf(z.rel) + 1) % 4]; z.relWrong = false; return redraw(); }
+  if (b.dataset.plan !== undefined) {
+    if (+b.dataset.plan !== 0) return pzMiss('Not quite. Look at what is done to x, then do the opposite to both sides.', b);
+    z.step = 2; z.sub = 0; z.typed = ''; return redraw('Good plan! Now do it.', 'good');
+  }
+  if (b.dataset.test !== undefined) {
+    const o = v.tests[+b.dataset.test], c = checkOf(z.k, v, o.n);
+    if (!o.ok) return pzMiss(`x = ${F(o.n)}: ${c.e} = ${F(c.val)}, and ${F(c.val)} ${c.rel} ${F(c.t)} is false ✗. Try another number.`, b);
+    z.step = 4; return redraw(`x = ${F(o.n)}: ${c.e} = ${F(c.val)}, and ${F(c.val)} ${c.rel} ${F(c.t)} is true ✓`, 'good');
+  }
   if (b.dataset.sc !== undefined) {
     const s = z.steps[z.sub]; if (!s || !s.choice) return;
     if (+b.dataset.sc !== s.ok) return pzMiss('Not quite. Remember the flip rule: dividing by a negative number flips the sign!', b);
@@ -1041,7 +1122,7 @@ mbox.addEventListener('click', e => {
   }
   if (act === 'hint') {
     z.hints++;
-    const hints = { 1: z.t.ineq ? 'The number next to “each”, “per” or “every” goes in front of x. Sign words: at most / no more than → ≤, at least → ≥, more than → >.' : 'The number next to “each”, “per” or “every” (or “times”) goes in front of x. The total goes after the = sign.', 2: z.steps[z.sub] && z.steps[z.sub].hint, 3: 'Multiply or divide first, then add or subtract.' };
+    const hints = z.t.pure ? { 0: '< means less than, > means greater than. ≤ and ≥ also include “equal to”.', 1: `What is done to x in ${v.lhs}? Undo it with the opposite operation.`, 2: z.steps[z.sub] && z.steps[z.sub].hint, 3: `Put each number in for x: ${checkOf(z.k, v, v.tests[0].n).e} = ? Is it ${v.rel} ${F(v.c)}?`, 4: `x ${v.fr} ${F(v.B)}: ${v.fr === '<' || v.fr === '>' ? 'open circle ○' : 'closed circle ●'} at ${F(v.B)}, arrow to the ${v.fr === '<' || v.fr === '≤' ? 'left (smaller numbers)' : 'right (bigger numbers)'}.` } : { 1: z.t.ineq ? 'The number next to “each”, “per” or “every” goes in front of x. Sign words: at most / no more than → ≤, at least → ≥, more than → >.' : 'The number next to “each”, “per” or “every” (or “times”) goes in front of x. The total goes after the = sign.', 2: z.steps[z.sub] && z.steps[z.sub].hint, 3: 'Multiply or divide first, then add or subtract.' };
     z.msg = '💡 ' + hints[z.step] + ' (−1 coin)'; z.cls = ''; const pot = $('#pot'); if (pot) pot.innerHTML = potHTML(z); const fb = $('#pfb'); fb.textContent = z.msg; fb.className = 'fb'; pushSnap(); return;
   }
   if (act === 'solve') {
@@ -1049,7 +1130,7 @@ mbox.addEventListener('click', e => {
     if (Number.isNaN(val)) return $('#pin').focus();
     if (s.tol ? Math.abs(val - s.ans) > 0.06 : val !== rd(s.ans)) return pzMiss('Not quite. ' + s.ins + ' Try again, or tap 💡 for help.', $('#pin'));
     z.sub++; z.typed = '';
-    if (z.sub >= z.steps.length) { z.step = 3; return redraw(z.t.ineq ? `${stepLine(z.steps[z.steps.length - 1])}. Only whole numbers make sense here, so test x = ${F(v.x)}.` : `x = ${F(v.x)}. Now prove it!`, 'good'); }
+    if (z.sub >= z.steps.length) { z.step = 3; return redraw(z.t.pure ? `${stepLine(z.steps[z.steps.length - 1])}. Now test a number!` : z.t.ineq ? `${stepLine(z.steps[z.steps.length - 1])}. Only whole numbers make sense here, so test x = ${F(v.x)}.` : `x = ${F(v.x)}. Now prove it!`, 'good'); }
     return redraw('Correct! One more step.', 'good');
   }
   if (act === 'check') {
@@ -1060,7 +1141,7 @@ mbox.addEventListener('click', e => {
   }
   if (b.dataset.ansopt !== undefined) {
     const o = z.answers[+b.dataset.ansopt];
-    if (!o.ok) return pzMiss('Does that sentence answer the question, with the right number?', b);
+    if (!o.ok) return pzMiss(z.t.pure ? (o.g === TOG[v.fr] ? 'Look at the circle: open ○ for < and >, closed ● for ≤ and ≥.' : 'Look at the arrow: which way are the numbers that work? Test one!') : 'Does that sentence answer the question, with the right number?', b);
     z.coins = previewCoins(G.players[G.view.pi], z); z.step = 5; return redraw();
   }
   if (act === 'collect') { b.disabled = true; send({ t: 'pzDone', id: z.id, mistakes: z.mistakes, hints: z.hints }); retryLater(b); }
@@ -1167,6 +1248,25 @@ async function humanProblem(p, pi, chal) {
 }
 async function botProblem(p, pi, chal) {
   const q = makeProblem(chal, G.set.level), v = q.v, wrong = Math.random() < 0.3;
+  if (q.t.pure) {
+    const fr = wrong ? FLIP[v.fr] : v.fr, d = (fr === '<' || fr === '≤') ? -1 : 1, tx = v.B + d * 2;
+    const lines = [eqText(q.k, v), ...q.steps.map(stepLine)];
+    if (wrong && q.k === 'pneg') lines[1] = `÷(−${v.a}): the sign stays ${v.rel}`;
+    lines[lines.length - 1] = `x ${fr} ${F(v.B)}`;
+    G.view = { k: 'bot', pi, chal, story: q.text, lines: [], stage: 'solving', judged: {}, wrong, bad: wrong ? lines.length - 1 : -1 };
+    sync(); await wait(1000);
+    for (const l of lines) { G.view.lines.push(l); sync(); await wait(650); }
+    const hum = humanOwners();
+    if (hum.length) { G.view.stage = 'judge'; sync(); await waitFor('judge', 120000); }
+    const ck = checkOf(q.k, v, tx), real = checkOf(q.k, v, v.x);
+    G.players.forEach(h => { if (!h.bot && h.owner in G.view.judged && ((G.view.judged[h.owner] === 'bad') === wrong)) h.coins++; });
+    const c = wrong ? 0 : reward(p, chal, 0, 0);
+    Object.assign(G.view, { stage: 'result', coins: c, ansX: F(tx), check: `${ck.e} = ${F(ck.val)}, and ${F(ck.val)} ${ck.rel} ${F(ck.t)} is ${REL_OK[ck.rel](rd(ck.val), ck.t) ? 'true ✓' : 'false ✗'}`, correct: `x ${v.fr} ${F(v.B)} (test x = ${F(v.x)}: ${real.e} = ${F(real.val)} ${real.rel} ${F(real.t)} ✓)` });
+    log(wrong ? `${p.name} made a mistake: no coins.` : `${p.name} solved it: +${c} coins.`);
+    sync();
+    if (hum.length) await waitFor('botOk', 120000); else await wait(1200);
+    G.view = null; sync(); return;
+  }
   const all = [`x = ${q.t.means[0]}`, eqText(q.k, v)];
   let ansX = v.x, bad = -1;
   const s1 = q.steps[0];
