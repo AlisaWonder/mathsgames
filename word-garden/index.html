@@ -366,7 +366,20 @@ const rd = n => Math.round(n * 100) / 100;
 const F = n => { n = rd(n); return n < 0 ? '−' + (-n) : '' + n; };
 const num = t => { t = String(t).replace(/[−–]/g, '-').replace(',', '.').replace(/\s/g, ''); return t === '' ? NaN : rd(Number(t)); };
 const fast = () => !!window.__fast;
-const wait = ms => new Promise(r => setTimeout(r, fast() ? 0 : ms));
+/* Timers that keep running when the tab is in the background (Chrome slows normal timers there to once a minute). */
+const TIMER = { ok: false, w: null, cb: new Map(), n: 0 };
+try {
+  TIMER.w = new Worker(URL.createObjectURL(new Blob(['onmessage=e=>setTimeout(()=>postMessage(e.data.id),e.data.ms)'], { type: 'text/javascript' })));
+  TIMER.w.onmessage = e => { if (e.data === 0) { TIMER.ok = true; return; } const f = TIMER.cb.get(e.data); TIMER.cb.delete(e.data); if (f) f(); };
+  TIMER.w.postMessage({ id: 0, ms: 0 });
+} catch (e) { TIMER.w = null; }
+function later(f, ms) {
+  if (TIMER.ok && !fast()) { const id = ++TIMER.n; TIMER.cb.set(id, f); TIMER.w.postMessage({ id, ms }); return; }
+  setTimeout(f, ms);
+}
+function every(f, ms) { const tick = () => { try { f(); } finally { later(tick, ms); } }; later(tick, ms); }
+const sleeping = new Set();
+const wait = ms => new Promise(r => { const done = () => { if (sleeping.delete(done)) r(); }; sleeping.add(done); later(done, fast() ? 0 : ms); });
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
 /* ---------------- word-problem templates ---------------- */
@@ -656,7 +669,7 @@ function broadcast(msg) { if (NET.mode === 'host') for (const c of NET.conns.val
 function sync() { lastSync = Date.now(); if (!isHost() || !G) return; broadcast({ t: 'state', G }); render(); }
 function send(msg) { if (isHost()) handle(msg, ME); else sendTo(NET.host, msg); }
 let waiter = null;
-function waitFor(kind, ms) { return new Promise(r => { waiter = { kind, r }; if (ms) setTimeout(() => { if (waiter && waiter.kind === kind) { waiter = null; r(null); } }, fast() ? 5 : ms); }); }
+function waitFor(kind, ms) { return new Promise(r => { const me = { kind, r }; waiter = me; if (ms) later(() => { if (waiter === me) { waiter = null; r(null); } }, fast() ? 5 : ms); }); }
 function resolveWait(kind, val) { if (waiter && waiter.kind === kind) { const w = waiter; waiter = null; w.r(val === undefined ? true : val); } }
 function judgeCheck() { if (G && G.view && G.view.k === 'bot' && G.view.stage === 'judge' && humanOwners().every(o => o in G.view.judged)) resolveWait('judge'); }
 const votedNow = v => humanOwners().filter(o => o in v.judged).length;
@@ -717,10 +730,10 @@ async function startHosting(code) {
       c.on('close', () => dropConn(c.peer, c)); c.on('error', () => dropConn(c.peer, c));
     });
     peer.on('disconnected', () => { try { peer.reconnect(); } catch (e) {} });
-    if (!NET.beat) NET.beat = setInterval(() => {
+    if (!NET.beat) { NET.beat = 1; every(() => {
       broadcast({ t: 'ping' });
       for (const [id, c] of NET.conns) if (Date.now() - (NET.seen[id] || 0) > 60000) dropConn(id, c);
-    }, 4000);
+    }, 4000); }
   });
 }
 function renderLobby() {
@@ -744,7 +757,7 @@ function connectHost(first) {
   c.on('open', () => { clearTimeout(t); NET.lastHost = Date.now(); NET.connecting = 0; if (!G) $('#joinStatus').textContent = 'Joined! Waiting for the teacher to start…'; sendTo(c, { t: 'hello', name: NET.myName, av: NET.myAv }); if (NET.pending) { const pm = NET.pending; setTimeout(() => sendTo(c, pm), 400); } });
   c.on('data', d => { if (c.dead) return; NET.lastHost = Date.now(); let m = d; if (typeof d === 'string') { try { m = JSON.parse(d); } catch (e) { return; } } clientMsg(m); });
   c.on('close', () => { if (!c.dead && G) banner('Connection lost… reconnecting.', true); });
-  if (!NET.beat) NET.beat = setInterval(() => {
+  if (!NET.beat) NET.beat = 1, every(() => {
     if (NET.mode !== 'client' || !NET.host) return;
     if (NET.host.open) sendTo(NET.host, { t: 'cping' });
     const quiet = Date.now() - NET.lastHost;
@@ -1246,13 +1259,10 @@ function drawBot(v, p) {
 
 /* ---------------- game logic (runs on the host only) ---------------- */
 let lastSync = Date.now();
-setInterval(() => {
-  if (!G || !isHost() || G.over) return;
-  judgeCheck();
-  if ((G.view || G.busy) && !waiter && Date.now() - lastSync > (fast() ? 3000 : 150000)) { lastSync = Date.now(); rescue(); }
-}, fast() ? 200 : 5000);
+every(() => { if (G && isHost() && !G.over) judgeCheck(); }, fast() ? 200 : 3000);
 function rescue() {
   if (waiter) { const k = waiter.kind; resolveWait(k, k === 'pz' ? { mistakes: 1, hints: 0 } : undefined); return; }
+  if (sleeping.size) { [...sleeping].forEach(f => f()); return; }
   if (!G || G.over) return;
   log('The teacher moved the game on.'); G.view = null; G.rolling = false; G.turn = (G.turn + 1) % G.players.length; store(); next();
 }
@@ -1405,7 +1415,7 @@ function gameOver() {
   }
 }
 addEventListener('pagehide', () => store());
-window.__wg = { get G() { return G; }, get pz() { return localPz; } };
+window.__wg = { get G() { return G; }, get pz() { return localPz; }, get timerOk() { return TIMER.ok; } };
 if (window.__fast) window.__wgx = c => eval(c);
 renderSetup();
 }
