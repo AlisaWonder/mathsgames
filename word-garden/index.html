@@ -314,7 +314,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
     <div class="legend"><span>🌼 Problem · 3 coins</span><span>⭐ Star · 5 coins</span><span>🎁 Gift card</span><span>🛒 Market</span><span>🏡 Start · +2</span><span>🐝 Bee · +2</span></div>
     <p class="rules"><b>🎲 Roll</b> and walk around the garden path. <b>🌼 Flower space:</b> solve a word problem (3 coins). <b>⭐ Star space:</b> a harder problem (5 coins). <b>Every mistake or hint costs 1 coin</b>, so think before you tap! Solving with no mistakes and no hints earns +1 bonus coin and a flower for your garden. <b>🎁 Gift:</b> draw a surprise card. <b>🛒 Market</b> and <b>🏡 Start:</b> buy decorations. <b>🐝 Bee:</b> +2 coins. Passing Start gives +2 coins.</p>
     <p class="rules"><b>Every problem has 5 steps:</b> Read (what is x?) → Build the equation from the story → Solve → Check back → Answer in a sentence. Online, everyone watches the player who is solving, live.</p>
-    <div class="row"><button class="btn green" id="startBtn" style="font-size:20px">Start the game 🌱</button></div>
+    <div class="row"><button class="btn green" id="startBtn" style="font-size:20px">Start the game 🌱</button><button class="btn ghost" id="galleryBtn">👀 See all decorations</button></div>
   </div>
 </section>
 
@@ -800,6 +800,16 @@ $('#joinBtn').onclick = () => {
   joinGame(code, name.slice(0, 14), $('#joinAv').textContent).catch(() => { $('#joinStatus').textContent = ONLINE_HELP; $('#joinBtn').disabled = false; });
 };
 function mkPlayer(o, i) { return { name: (o.name || 'Player').trim().slice(0, 14) || 'Player', av: o.av, bot: !!o.bot, color: COLORS[i % 4], pos: 0, coins: 3, decor: [], flowers: 0, lucky: false, owner: o.owner, hostOwn: !!o.hostOwn, offline: false }; }
+$('#galleryBtn').onclick = () => {
+  const me = { name: 'Gallery', color: '#e85d75', decor: [], flowers: 4 };
+  const normal = DECOR.filter(d => d.id !== 'xmas' && !d.xm).map(d => d.id), xm = DECOR.filter(d => d.id === 'xmas' || d.xm).map(d => d.id);
+  const card = (title, p) => `<div style="flex:1 1 300px"><b style="display:block;margin-bottom:6px">${title}</b><div class="bighouse">${houseSVG(p, null, true)}</div></div>`;
+  openModal(`<div class="mhead"><h3 style="font-size:24px">👀 All decorations</h3></div>
+    <div style="display:flex;gap:14px;flex-wrap:wrap">${card('🌷 Garden house (all garden things)', { ...me, decor: normal })}${card('❄️ Christmas house (Christmas magic + everything)', { ...me, decor: [...normal, ...xm] })}</div>
+    <div class="shop">${DECOR.map(d => `<div class="item${d.id === 'xmas' || d.xm ? ' xm' : ''}"><div class="prev">${houseSVG({ ...me, flowers: 0, decor: d.xm ? ['xmas'] : [] }, d.id)}</div><b>${d.ic} ${d.n}</b><small>${d.d}</small><div class="price">🪙 ${d.c}${d.xm ? ' · needs ❄️' : ''}</div></div>`).join('')}</div>
+    <div class="row"><button class="btn green" id="peekClose">Close</button></div>`);
+  $('#peekClose').onclick = () => closeModal();
+};
 $('#startBtn').onclick = () => {
   let list;
   if (setupMode === 'host') {
