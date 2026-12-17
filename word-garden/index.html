@@ -201,6 +201,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 .item b{display:block}
 .item small{display:block;color:var(--soft);font-weight:600;font-size:13px;line-height:1.3}
 .item.own{opacity:.6}
+.botpick{display:flex;flex-wrap:wrap;gap:8px}.botpick .opt{min-width:76px;padding:8px 10px;text-align:center;display:flex;flex-direction:column;align-items:center;gap:2px}
 @keyframes firstIn{from{opacity:0;transform:translateY(8px) scale(.96)}to{opacity:1;transform:none}}
 .item.xm{background:linear-gradient(#f2f7ff,#fff);border-color:#b9cfee}.item.lockd .prev{filter:grayscale(.7) opacity(.6)}
 #snow{position:fixed;inset:0;pointer-events:none;z-index:5;overflow:hidden;display:none}body.snowy #snow{display:block}
@@ -277,13 +278,14 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
   <div class="panel" id="localPanel">
     <h3>Players</h3>
     <div id="players"></div>
-    <p class="tip">Tap the animal to change it. A <b>computer</b> player solves its own problems, and sometimes makes a mistake for you to catch!</p>
+    <p class="tip">Tap the animal to change it (for a computer player this picks Fox, Bear, Penguin, Dragon, Robot…). A <b>computer</b> player solves its own problems, and sometimes makes a mistake for you to catch!</p>
   </div>
 
   <div class="panel" id="hostPanel" hidden>
     <h3>Your player</h3>
     <div class="field"><button class="avbtn" id="hostAv">🦉</button><input type="text" id="hostName" value="Teacher" maxlength="14" aria-label="Your name">
-      <label style="font-weight:800"><input type="checkbox" id="hostFox" checked style="width:20px;height:20px;vertical-align:middle"> Add the computer player 🦊 Fox</label></div>
+      <label style="font-weight:800"><input type="checkbox" id="hostFox" checked style="width:20px;height:20px;vertical-align:middle"> Add a computer player</label></div>
+    <div id="botPickWrap"><p class="tip" style="margin:10px 0 6px">Who plays for the computer?</p><div id="botPick" class="botpick"></div></div>
     <div class="row"><button class="btn green" id="makeCode">Create a game code</button></div>
     <div id="hostLobby" hidden>
       <p class="tip" style="margin-top:14px">Send this code to your students. They open this page, choose <b>Online: join a game</b> and type it.</p>
@@ -315,7 +317,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
   <div class="panel">
     <h3>How to play</h3>
     <div class="legend"><span>🌼 Problem · 3 coins</span><span>⭐ Star · 5 coins</span><span>🎁 Gift card</span><span>🛒 Market</span><span>🏡 Start · +2</span><span>🐝 Bee · +2</span></div>
-    <p class="rules"><b>🎲 Roll</b> and walk around the garden path. <b>🌼 Flower space:</b> solve a word problem (3 coins). <b>⭐ Star space:</b> a harder problem (5 coins). <b>Every mistake or hint costs 1 coin</b>, so think before you tap! Solving with no mistakes and no hints earns +1 bonus coin and a flower for your garden. <b>🎁 Gift:</b> draw a surprise card. <b>🛒 Market</b> and <b>🏡 Start:</b> buy decorations. Each one gives ⭐ beauty stars: cheap ones about 2 ⭐ for 3 coins, the fanciest 8 ⭐ for 8 coins, so saving up pays off! Full 🎄 Christmas set +4 ⭐, full 🌳 Garden set +2 ⭐. <b>🏁 The end:</b> when someone reaches the star goal, everyone still finishes the round (same number of turns for all). Most stars wins; if equal, more coins. <b>🦊 Fox</b> is quick: +1 coin for each correct answer, but catch his mistakes for +1 coin yourself! <b>🌸 Flowers</b> (for perfect answers and some gifts): pick 5 for a 💐 bouquet (+4 ⭐), or sell 3 to Bella the Bee for 2 coins at the market. In winter they sleep under the snow as snowdrops. <b>🐝 Bee:</b> +2 coins. Passing Start gives +2 coins.</p>
+    <p class="rules"><b>🎲 Roll</b> and walk around the garden path. <b>🌼 Flower space:</b> solve a word problem (3 coins). <b>⭐ Star space:</b> a harder problem (5 coins). <b>Every mistake or hint costs 1 coin</b>, so think before you tap! Solving with no mistakes and no hints earns +1 bonus coin and a flower for your garden. <b>🎁 Gift:</b> draw a surprise card. <b>🛒 Market</b> and <b>🏡 Start:</b> buy decorations. Each one gives ⭐ beauty stars: cheap ones about 2 ⭐ for 3 coins, the fanciest 8 ⭐ for 8 coins, so saving up pays off! Full 🎄 Christmas set +4 ⭐, full 🌳 Garden set +2 ⭐. <b>🏁 The end:</b> when someone reaches the star goal, everyone still finishes the round (same number of turns for all). Most stars wins; if equal, more coins. <b>🤖 The computer player</b> (you choose the animal) is quick: +1 coin for each correct answer, but catch its mistakes for +1 coin yourself! <b>🌸 Flowers</b> (for perfect answers and some gifts): pick 5 for a 💐 bouquet (+4 ⭐), or sell 3 to Bella the Bee for 2 coins at the market. In winter they sleep under the snow as snowdrops. <b>🐝 Bee:</b> +2 coins. Passing Start gives +2 coins.</p>
     <p class="rules"><b>Every problem has 5 steps:</b> Read (what is x?) → Build the equation from the story → Solve → Check back → Answer in a sentence. Online, everyone watches the player who is solving, live.</p>
     <div class="row"><button class="btn green" id="startBtn" style="font-size:20px">Start the game 🌱</button><button class="btn ghost" id="galleryBtn">👀 See all decorations</button></div>
   </div>
@@ -623,6 +625,8 @@ for (let c = 5; c >= 1; c--) POS.push([6, c]);
 for (let r = 5; r >= 2; r--) POS.push([r, 1]);
 const COLORS = ['#e85d75', '#3d8bd9', '#f0a63a', '#4bb07a'];
 const AVATARS = ['🐰', '🐱', '🦊', '🐻', '🐼', '🦄', '🐸', '🐨', '🦉', '🐯'];
+const BOTS = [['Fox', '🦊'], ['Bear', '🐻'], ['Penguin', '🐧'], ['Dragon', '🐲'], ['Robot', '🤖'], ['Panda', '🐼'], ['Frog', '🐸'], ['Tiger', '🐯'], ['Monkey', '🐵'], ['Octopus', '🐙']];
+let hostBot = 0;
 const DECOR = [
   { id: 'flowers', s: 2, n: 'Flower boxes', ic: '🌷', c: 3, d: 'Pink and yellow flowers under the windows.' },
   { id: 'door', s: 3, n: 'Red door & wreath', ic: '🚪', c: 4, d: 'A shiny red front door with a green wreath.' },
@@ -792,7 +796,10 @@ function renderSetup() {
     <input type="text" data-name="${i}" value="${esc(r.name)}" maxlength="14" aria-label="Name">
     <select data-bot="${i}" aria-label="Who plays"><option value="h" ${r.bot ? '' : 'selected'}>Person</option><option value="b" ${r.bot ? 'selected' : ''}>Computer</option></select></div>`).join('');
   $('#players').querySelectorAll('[data-on]').forEach(e => e.onchange = () => { setupRows[+e.dataset.on].on = e.checked; renderSetup(); });
-  $('#players').querySelectorAll('[data-av]').forEach(e => e.onclick = () => { const r = setupRows[+e.dataset.av]; r.av = AVATARS[(AVATARS.indexOf(r.av) + 1) % AVATARS.length]; renderSetup(); });
+  $('#players').querySelectorAll('[data-av]').forEach(e => e.onclick = () => { const r = setupRows[+e.dataset.av];
+    if (r.bot) { const i = (BOTS.findIndex(b => b[1] === r.av) + 1) % BOTS.length; if (!r.name || BOTS.some(b => b[0] === r.name)) r.name = BOTS[i][0]; r.av = BOTS[i][1]; }
+    else r.av = AVATARS[(AVATARS.indexOf(r.av) + 1) % AVATARS.length];
+    renderSetup(); });
   $('#players').querySelectorAll('[data-name]').forEach(e => e.oninput = () => { setupRows[+e.dataset.name].name = e.value; });
   $('#players').querySelectorAll('[data-bot]').forEach(e => e.onchange = () => { setupRows[+e.dataset.bot].bot = e.value === 'b'; });
   const lv = [['two', 'Two-step stories', 'like 2x + 3 = 19'], ['like', 'Combine like terms', 'like 4x + 5x = 72'], ['mix', 'Mixed', 'both kinds'], ['ineq1', 'Inequalities: first steps 🌱', 'like x + 4 < 9 · no stories'], ['ineq', 'Inequality stories ✨', 'like 15x + 20 ≤ 110']];
@@ -801,6 +808,9 @@ function renderSetup() {
   const gl = [[3, 'Quick game', '⭐ 10 beauty · about 20 min'], [4, 'Normal game', '⭐ 15 beauty · about 30 min'], [6, 'Long game', '⭐ 24 beauty']];
   $('#goalOpts').innerHTML = gl.map(([g, t, s]) => `<button class="opt" data-gl="${g}" aria-pressed="${setupSet.goal === g}">${t}<small>${s}</small></button>`).join('');
   $('#goalOpts').querySelectorAll('[data-gl]').forEach(e => e.onclick = () => { setupSet.goal = +e.dataset.gl; renderSetup(); });
+  $('#botPick').innerHTML = BOTS.map(([n, a], i) => `<button class="opt bp" data-bp="${i}" aria-pressed="${hostBot === i}"><span style="font-size:30px">${a}</span><small>${n}</small></button>`).join('');
+  $('#botPick').querySelectorAll('[data-bp]').forEach(e => e.onclick = () => { hostBot = +e.dataset.bp; renderSetup(); if (typeof renderLobby === 'function') renderLobby(); });
+  $('#botPickWrap').hidden = !$('#hostFox').checked;
   const sv = loadSaved();
   $('#resumePanel').hidden = !sv || setupMode === 'join';
   if (sv) $('#resumeInfo').textContent = (sv.online ? '🌐 Online game, code ' + sv.code + ' · ' : '🖥️ ') + sv.players.map(p => `${p.av} ${p.name}: ⭐ ${p.decor.reduce((a, id) => a + ((DECOR.find(d => d.id === id) || {}).s || 0), 0)}`).join(' · ');
@@ -810,6 +820,7 @@ const cycleAv = el => { el.textContent = AVATARS[(AVATARS.indexOf(el.textContent
 $('#hostAv').onclick = () => { cycleAv($('#hostAv')); renderLobby(); };
 $('#joinAv').onclick = () => cycleAv($('#joinAv'));
 $('#hostName').oninput = () => renderLobby();
+$('#hostFox').onchange = () => renderSetup();
 const newCode = () => Array.from({ length: 4 }, () => 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'[R(0, 30)]).join('');
 $('#makeCode').onclick = async () => {
   if (NET.mode === 'host' && NET.peer) return;
@@ -844,8 +855,8 @@ $('#startBtn').onclick = () => {
   if (setupMode === 'host') {
     if (!NET.peer) { banner('First press “Create a game code” and let the students join.', true); return; }
     list = [{ name: $('#hostName').value, av: $('#hostAv').textContent, owner: ME, hostOwn: true }, ...NET.guests.slice(0, 3).map(g => ({ name: g.name, av: g.av, owner: g.peer }))];
-    if ($('#hostFox').checked && list.length < 4) list.push({ name: 'Fox', av: '🦊', bot: true, owner: ME });
-    if (list.length < 2) { banner('Wait until at least one student has joined, or add Fox.', true); return; }
+    if ($('#hostFox').checked && list.length < 4) list.push({ name: BOTS[hostBot][0], av: BOTS[hostBot][1], bot: true, owner: ME });
+    if (list.length < 2) { banner('Wait until at least one student has joined, or add a computer player.', true); return; }
   } else {
     NET.mode = 'local'; ME = 'local';
     list = setupRows.filter(r => r.on).map(r => ({ ...r, owner: 'local', hostOwn: true }));
