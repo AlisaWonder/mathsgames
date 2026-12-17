@@ -201,6 +201,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 .item b{display:block}
 .item small{display:block;color:var(--soft);font-weight:600;font-size:13px;line-height:1.3}
 .item.own{opacity:.6}
+@keyframes firstIn{from{opacity:0;transform:translateY(8px) scale(.96)}to{opacity:1;transform:none}}
 .item.xm{background:linear-gradient(#f2f7ff,#fff);border-color:#b9cfee}.item.lockd .prev{filter:grayscale(.7) opacity(.6)}
 #snow{position:fixed;inset:0;pointer-events:none;z-index:5;overflow:hidden;display:none}body.snowy #snow{display:block}
 #snow i{position:absolute;top:-12px;color:#fff;text-shadow:0 0 3px #9fb9dd;animation:snowfall linear infinite;font-style:normal}
@@ -243,7 +244,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
   <div class="hero">
     <div>
       <h2>Roll the die, solve the story, grow your garden</h2>
-      <p>A board game for 2–4 players, on one computer or online, each on their own device. Land on a flower space and solve a word problem step by step to earn coins. Spend them at the market to decorate your house. Every decoration adds beauty stars ⭐, and fancier ones give more stars for each coin. The first house to reach the beauty goal wins!</p>
+      <p>A board game for 2–4 players, on one computer or online, each on their own device. Land on a flower space and solve a word problem step by step to earn coins. Spend them at the market to decorate your house. Every decoration adds beauty stars ⭐, and fancier ones give more stars for each coin. The dice picks who starts. When someone reaches the beauty goal, everyone finishes the round, so all players get the same number of turns. Then the most beautiful house wins!</p>
     </div>
     <svg viewBox="0 0 220 150" aria-hidden="true">
       <rect x="0" y="120" width="220" height="30" rx="8" fill="#5fae5a"/>
@@ -314,7 +315,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
   <div class="panel">
     <h3>How to play</h3>
     <div class="legend"><span>🌼 Problem · 3 coins</span><span>⭐ Star · 5 coins</span><span>🎁 Gift card</span><span>🛒 Market</span><span>🏡 Start · +2</span><span>🐝 Bee · +2</span></div>
-    <p class="rules"><b>🎲 Roll</b> and walk around the garden path. <b>🌼 Flower space:</b> solve a word problem (3 coins). <b>⭐ Star space:</b> a harder problem (5 coins). <b>Every mistake or hint costs 1 coin</b>, so think before you tap! Solving with no mistakes and no hints earns +1 bonus coin and a flower for your garden. <b>🎁 Gift:</b> draw a surprise card. <b>🛒 Market</b> and <b>🏡 Start:</b> buy decorations. Each one gives ⭐ beauty stars: cheap ones about 2 ⭐ for 3 coins, the fanciest 8 ⭐ for 8 coins, so saving up pays off! Full 🎄 Christmas set +4 ⭐, full 🌳 Garden set +2 ⭐. The first house to reach the star goal wins. <b>🐝 Bee:</b> +2 coins. Passing Start gives +2 coins.</p>
+    <p class="rules"><b>🎲 Roll</b> and walk around the garden path. <b>🌼 Flower space:</b> solve a word problem (3 coins). <b>⭐ Star space:</b> a harder problem (5 coins). <b>Every mistake or hint costs 1 coin</b>, so think before you tap! Solving with no mistakes and no hints earns +1 bonus coin and a flower for your garden. <b>🎁 Gift:</b> draw a surprise card. <b>🛒 Market</b> and <b>🏡 Start:</b> buy decorations. Each one gives ⭐ beauty stars: cheap ones about 2 ⭐ for 3 coins, the fanciest 8 ⭐ for 8 coins, so saving up pays off! Full 🎄 Christmas set +4 ⭐, full 🌳 Garden set +2 ⭐. <b>🏁 The end:</b> when someone reaches the star goal, everyone still finishes the round (same number of turns for all). Most stars wins; if equal, more coins. <b>🦊 Fox</b> is quick: +1 coin for each correct answer, but catch his mistakes for +1 coin yourself! <b>🌸 Flowers</b> (for perfect answers and some gifts): pick 5 for a 💐 bouquet (+4 ⭐), or sell 3 to Bella the Bee for 2 coins at the market. In winter they sleep under the snow as snowdrops. <b>🐝 Bee:</b> +2 coins. Passing Start gives +2 coins.</p>
     <p class="rules"><b>Every problem has 5 steps:</b> Read (what is x?) → Build the equation from the story → Solve → Check back → Answer in a sentence. Online, everyone watches the player who is solving, live.</p>
     <div class="row"><button class="btn green" id="startBtn" style="font-size:20px">Start the game 🌱</button><button class="btn ghost" id="galleryBtn">👀 See all decorations</button></div>
   </div>
@@ -632,6 +633,7 @@ const DECOR = [
   { id: 'swing', s: 5, n: 'Tree swing', ic: '🪢', c: 6, d: 'A wooden swing on ropes.' },
   { id: 'lights', s: 5, n: 'Fairy lights', ic: '✨', c: 6, d: 'Glowing coloured lights along the roof.' },
   { id: 'fountain', s: 8, n: 'Golden fountain', ic: '⛲', c: 8, d: 'A splashing fountain with a golden rim. The fanciest thing in the garden!' },
+  { id: 'bouquet', s: 4, n: 'Flower bouquet', ic: '💐', c: 0, fc: 5, d: 'Pick 5 flowers from your garden and put a bouquet in the window. Paid with flowers, not coins!' },
   { id: 'xmas', s: 3, n: 'Christmas magic', ic: '❄️', c: 4, d: 'The weather changes: snow falls, the roof turns white, the pond freezes. Unlocks the Christmas shop!' },
   { id: 'xtree', s: 4, n: 'Christmas tree', ic: '🎄', c: 5, d: 'A fir tree with a gold star and shiny baubles.', xm: 1 },
   { id: 'snowman', s: 3, n: 'Snowman', ic: '⛄', c: 4, d: 'A happy snowman with a carrot nose and a red scarf.', xm: 1 },
@@ -639,6 +641,9 @@ const DECOR = [
   { id: 'canes', s: 2, n: 'Candy canes', ic: '🍬', c: 3, d: 'Giant candy canes by the front door.', xm: 1 },
   { id: 'sleigh', s: 8, n: 'Santa’s sleigh', ic: '🛷', c: 8, d: 'Santa and his reindeer fly over your house!', xm: 1 }];
 const xLocked = (p, d) => d.xm && !p.decor.includes('xmas');
+const canPay = (p, d) => d.fc ? p.flowers >= d.fc : p.coins >= d.c;
+const priceOf = d => d.fc ? `🌸 ${d.fc}` : `🪙 ${d.c}`;
+const BELLA = { give: 3, get: 2 };
 const SETS = [{ n: 'Christmas set', ic: '🎄', ids: ['xmas', 'xtree', 'snowman', 'gifts', 'canes', 'sleigh'], b: 4 }, { n: 'Garden set', ic: '🌳', ids: ['flowers', 'tree', 'pond', 'swing'], b: 2 }];
 const GOALS = { 3: 10, 4: 15, 6: 24 };
 const goalOf = () => GOALS[G.set.goal] || G.set.goal * 4;
@@ -830,7 +835,7 @@ $('#galleryBtn').onclick = () => {
   const card = (title, p) => `<div style="flex:1 1 300px"><b style="display:block;margin-bottom:6px">${title}</b><div class="bighouse">${houseSVG(p, null, true)}</div></div>`;
   openModal(`<div class="mhead"><h3 style="font-size:24px">👀 All decorations</h3></div>
     <div style="display:flex;gap:14px;flex-wrap:wrap">${card('🌷 Garden house (all garden things)', { ...me, decor: normal })}${card('❄️ Christmas house (Christmas magic + everything)', { ...me, decor: [...normal, ...xm] })}</div>
-    <div class="shop">${DECOR.map(d => `<div class="item${d.id === 'xmas' || d.xm ? ' xm' : ''}"><div class="prev">${houseSVG({ ...me, flowers: 0, decor: d.xm ? ['xmas'] : [] }, d.id)}</div><b>${d.ic} ${d.n}</b><small>${d.d}</small><div class="price">🪙 ${d.c} → <span class="stars">⭐ ${d.s}</span>${d.xm ? ' · needs ❄️' : ''}</div></div>`).join('')}</div>
+    <div class="shop">${DECOR.map(d => `<div class="item${d.id === 'xmas' || d.xm ? ' xm' : ''}"><div class="prev">${houseSVG({ ...me, flowers: 0, decor: d.xm ? ['xmas'] : [] }, d.id)}</div><b>${d.ic} ${d.n}</b><small>${d.d}</small><div class="price">${priceOf(d)} → <span class="stars">⭐ ${d.s}</span>${d.xm ? ' · needs ❄️' : ''}</div></div>`).join('')}</div>
     <div class="row"><button class="btn green" id="peekClose">Close</button></div>`);
   $('#peekClose').onclick = () => closeModal();
 };
@@ -847,7 +852,7 @@ $('#startBtn').onclick = () => {
   }
   banner('');
   G = { set: { ...setupSet }, players: list.map(mkPlayer), turn: 0, log: [], over: false, view: null, vid: 0, rollId: 0, dice: 1, online: NET.mode === 'host', code: NET.code || '' };
-  log('Let’s play! Everyone starts with 3 coins.'); store(); next();
+  log('Let’s play! Everyone starts with 3 coins.'); rollForFirst();
 };
 $('#resumeBtn').onclick = async () => {
   const sv = loadSaved(); if (!sv) return;
@@ -930,7 +935,10 @@ function houseSVG(p, extra, big) {
   if (D.has('sleigh')) s += `<g${hi('sleigh')}><g><animateTransform attributeName="transform" type="translate" values="0 0;6 -2;0 0" dur="3s" repeatCount="indefinite"/>
     <path d="M60 12 q-3 6 4 6" stroke="#8a5a3a" stroke-width="1.4" fill="none"/>${[0, 9].map(o => `<g transform="translate(${70 + o} 8)"><ellipse cx="3" cy="4" rx="4" ry="2.2" fill="#9a6440"/><circle cx="7" cy="2" r="1.6" fill="#9a6440"/><path d="M7 0 l-1 -3 M8 0 l1 -3" stroke="#6b4426" stroke-width=".8"/><line x1="1" y1="5.5" x2="0" y2="8" stroke="#9a6440" stroke-width=".9"/><line x1="5" y1="5.5" x2="6" y2="8" stroke="#9a6440" stroke-width=".9"/></g>`).join('')}<circle cx="88.4" cy="9.8" r=".9" fill="#ff3b3b"/>
     <line x1="64" y1="13" x2="72" y2="12" stroke="#c8a36a" stroke-width=".6"/><path d="M48 10 h14 l-2 8 h-11 q-3 0 -3 -3Z" fill="#d9363e"/><path d="M46 19 h18" stroke="#ffc93c" stroke-width="1.3" stroke-linecap="round"/><circle cx="53" cy="7" r="3" fill="#d9363e"/><circle cx="53" cy="8" r="2" fill="#ffe0c4"/><path d="M52 10 q1 3 3 0" fill="#fff"/></g></g>`;
-  if (D.has('tree')) s += `<g${hi('tree')}><rect x="160" y="64" width="9" height="50" fill="#8a5a3a"/><circle cx="164" cy="56" r="22" fill="#4f9d58"/><circle cx="150" cy="62" r="13" fill="#5bab62"/><circle cx="177" cy="62" r="13" fill="#5bab62"/>
+  if (D.has('tree') && W) s += `<g${hi('tree')}><rect x="160" y="60" width="9" height="54" fill="#7a4e30"/><g stroke="#7a4e30" stroke-linecap="round" fill="none"><path d="M164 70 L146 64" stroke-width="4"/><path d="M165 68 L182 62" stroke-width="4"/><path d="M164 62 L158 38" stroke-width="3.5"/><path d="M165 58 L178 40" stroke-width="3"/><path d="M162 54 L148 44" stroke-width="2.6"/><path d="M160 46 L152 34" stroke-width="1.8"/><path d="M174 46 L184 42" stroke-width="1.6"/><path d="M150 46 L144 48" stroke-width="1.4"/></g>
+    <g fill="#fff"><ellipse cx="152" cy="64" rx="6" ry="2"/><ellipse cx="177" cy="62" rx="6" ry="2"/><ellipse cx="158" cy="37" rx="3" ry="1.5"/><ellipse cx="177" cy="40" rx="3.5" ry="1.6"/><ellipse cx="149" cy="44" rx="3.5" ry="1.5"/><ellipse cx="164.5" cy="60" rx="5" ry="1.8"/></g>
+    <g transform="translate(170 49)"><ellipse cx="0" cy="0" rx="3.6" ry="3" fill="#e2453c"/><circle cx="2.6" cy="-2.2" r="2" fill="#2b2b2b"/><path d="M-3 -1 l-3 -1 l0 2Z" fill="#2b2b2b"/><path d="M4.4 -2.2 l1.3 .4 -1.3 .5Z" fill="#555"/></g></g>`;
+  else if (D.has('tree')) s += `<g${hi('tree')}><rect x="160" y="64" width="9" height="50" fill="#8a5a3a"/><circle cx="164" cy="56" r="22" fill="#4f9d58"/><circle cx="150" cy="62" r="13" fill="#5bab62"/><circle cx="177" cy="62" r="13" fill="#5bab62"/>
     <circle cx="155" cy="52" r="3.4" fill="#e23b4f"/><circle cx="170" cy="47" r="3.4" fill="#e23b4f"/><circle cx="174" cy="63" r="3.4" fill="#e23b4f"/><circle cx="159" cy="66" r="3.4" fill="#e23b4f"/></g>`;
   if (D.has('swing')) s += `<g${hi('swing')}>${D.has('tree') ? '' : `<rect x="160" y="64" width="9" height="50" fill="#8a5a3a"/><rect x="146" y="64" width="34" height="6" rx="3" fill="#8a5a3a"/>`}
     <line x1="152" y1="68" x2="152" y2="100" stroke="#c8a36a" stroke-width="1.6"/><line x1="176" y1="68" x2="176" y2="100" stroke="#c8a36a" stroke-width="1.6"/><rect x="148" y="99" width="32" height="5" rx="2" fill="#b5652f"/></g>`;
@@ -939,7 +947,10 @@ function houseSVG(p, extra, big) {
   if (W) s += `<g${hi('xmas')}><path d="M28 65 L92 22 L156 65 L149 67 Q146 62 141 63 L92 31 L43 63 Q38 62 35 67Z M80 30 L92 22 L104 30 Q100 36 96 32 Q92 38 88 32 Q84 36 80 30Z" fill="#fff" stroke="#d8e4f2" stroke-width=".8"/><rect x="106" y="27" width="16" height="5" rx="2.5" fill="#fff"/></g>`;
   if (D.has('lights')) s += `<g${hi('lights')}><path d="M30 65 Q61 52 92 24 Q123 52 154 65" fill="none" stroke="#5b4a3a" stroke-width=".8"/>` + Array.from({ length: 13 }, (_, i) => { const tt = i / 12, x = 30 + tt * 124, y = tt <= .5 ? 65 - (tt / .5) * 41 : 24 + ((tt - .5) / .5) * 41; const col = ['#ffc93c', '#ff6b8a', '#5ab0ff', '#7ee08a'][i % 4]; return `<circle cx="${x}" cy="${y + 3}" r="4.5" fill="${col}" opacity=".35"/><circle cx="${x}" cy="${y + 3}" r="2.4" fill="${col}"/>`; }).join('') + '</g>';
   s += `<rect x="50" y="74" width="24" height="18" fill="#bfe3ff" stroke="#7b5b3a" stroke-width="1.6"/><line x1="62" y1="74" x2="62" y2="92" stroke="#7b5b3a"/><rect x="110" y="74" width="24" height="18" fill="#bfe3ff" stroke="#7b5b3a" stroke-width="1.6"/><line x1="122" y1="74" x2="122" y2="92" stroke="#7b5b3a"/>`;
-  if (D.has('flowers')) s += `<g${hi('flowers')}><rect x="47" y="92" width="30" height="6" rx="1" fill="#9a6440"/><rect x="107" y="92" width="30" height="6" rx="1" fill="#9a6440"/>` + [50, 56, 62, 68, 74, 110, 116, 122, 128, 134].map((x, i) => `<circle cx="${x}" cy="90" r="3.6" fill="${i % 2 ? '#ffc93c' : '#ff6b8a'}"/><circle cx="${x}" cy="90" r="1.3" fill="#fff6e3"/>`).join('') + '</g>';
+  if (D.has('bouquet')) s += `<g${hi('bouquet')}><path d="M118 92 l1 -7 h6 l1 7Z" fill="#6fb3e0" stroke="#4a7fa8" stroke-width=".6"/>${[[118, 80, '#ff6b8a'], [122, 78, '#ffc93c'], [126, 80, '#b57edc'], [120, 83, '#ffffff'], [124, 83, '#ff6b8a']].map(([x, y, c]) => `<line x1="122" y1="86" x2="${x}" y2="${y + 1}" stroke="#3f8a4a" stroke-width=".7"/><circle cx="${x}" cy="${y}" r="2.1" fill="${c}"/>`).join('')}</g>`;
+  if (D.has('flowers')) s += `<g${hi('flowers')}><rect x="47" y="92" width="30" height="6" rx="1" fill="#9a6440"/><rect x="107" y="92" width="30" height="6" rx="1" fill="#9a6440"/>` + (W
+    ? [50, 56, 62, 68, 74, 110, 116, 122, 128, 134].map((x, i) => `<path d="M${x - 3} 92 l3 -6 l3 6Z" fill="#2f7a44"/>${i % 2 ? `<circle cx="${x + 1.5}" cy="89" r="1.1" fill="#e2453c"/>` : ''}`).join('') + '<rect x="46" y="90.5" width="32" height="2.4" rx="1.2" fill="#fff"/><rect x="106" y="90.5" width="32" height="2.4" rx="1.2" fill="#fff"/>'
+    : [50, 56, 62, 68, 74, 110, 116, 122, 128, 134].map((x, i) => `<circle cx="${x}" cy="90" r="3.6" fill="${i % 2 ? '#ffc93c' : '#ff6b8a'}"/><circle cx="${x}" cy="90" r="1.3" fill="#fff6e3"/>`).join('')) + '</g>';
   s += D.has('door') ? `<g${hi('door')}><path d="M84 114 V86 a13 13 0 0 1 26 0 V114Z" fill="#d9534f" stroke="#7b5b3a" stroke-width="1.6"/><circle cx="104" cy="101" r="1.8" fill="#ffc93c"/><circle cx="97" cy="88" r="5.5" fill="none" stroke="#3f9a5a" stroke-width="2.6"/><circle cx="97" cy="83" r="1.3" fill="#e23b4f"/></g>`
     : `<rect x="86" y="84" width="22" height="30" fill="#b58a5c" stroke="#7b5b3a" stroke-width="1.6"/><circle cx="104" cy="100" r="1.4" fill="#5b3b1f"/>`;
   if (D.has('cat')) s += `<g${hi('cat')} transform="translate(118 98)"><path d="M14 16 q10 -2 9 -12" stroke="#e8913a" stroke-width="3" fill="none" stroke-linecap="round"/><ellipse cx="8" cy="11" rx="8" ry="6" fill="#f0a14a"/><circle cx="4" cy="3" r="5" fill="#f0a14a"/><polygon points="0,0 1,-5 4,-2" fill="#f0a14a"/><polygon points="5,-2 8,-5 8,0" fill="#f0a14a"/><circle cx="2.5" cy="3" r=".9" fill="#2b2b2b"/><circle cx="5.5" cy="3" r=".9" fill="#2b2b2b"/></g>`;
@@ -956,12 +967,14 @@ function houseSVG(p, extra, big) {
   if (W) s += '<g fill="#fff">' + Array.from({ length: 16 }, (_, i) => { const x = (i * 37 + 11) % 196 + 2, r = 1 + (i % 3) * .5, d = 4 + (i % 5), b = -(i * 0.7) % d; return `<circle cx="${x}" cy="-4" r="${r}" opacity=".9"><animate attributeName="cy" from="-4" to="140" dur="${d}s" begin="${b}s" repeatCount="indefinite"/><animate attributeName="cx" values="${x};${x + 4};${x}" dur="${d / 2}s" repeatCount="indefinite"/></circle>`; }).join('') + '</g>';
   if (D.has('fountain')) s += `<g${hi('fountain')}><ellipse cx="160" cy="128" rx="17" ry="5.5" fill="#d9cdb8" stroke="#e0b23a" stroke-width="1.6"/><ellipse cx="160" cy="127" rx="13" ry="3.4" fill="${W ? '#cfe8f7' : '#7cc6f0'}"/><rect x="158" y="113" width="4" height="14" fill="#d9cdb8"/><ellipse cx="160" cy="113" rx="8" ry="2.6" fill="#d9cdb8" stroke="#e0b23a" stroke-width="1.2"/><circle cx="160" cy="108" r="2.2" fill="#ffd23c"/>
     ${W ? '' : `<g fill="none" stroke="#9fd8ff" stroke-width="1.3" stroke-linecap="round"><path d="M159 107 q-8 -6 -12 6"><animate attributeName="opacity" values="1;.4;1" dur="1.2s" repeatCount="indefinite"/></path><path d="M161 107 q8 -6 12 6"><animate attributeName="opacity" values=".4;1;.4" dur="1.2s" repeatCount="indefinite"/></path><path d="M160 106 v-6"/></g>`}</g>`;
-  for (let i = 0; i < fl; i++) { const x = (i < 6 ? 52 + i * 5 : 116 + (i - 6) * 5); const col = ['#ff6b8a', '#ffc93c', '#b57edc'][i % 3]; s += `<line x1="${x}" y1="119" x2="${x}" y2="114" stroke="#3f8a4a" stroke-width="1"/><circle cx="${x}" cy="113" r="2.4" fill="${col}"/>`; }
+  for (let i = 0; i < fl; i++) { const x = (i < 6 ? 52 + i * 5 : 116 + (i - 6) * 5); const col = ['#ff6b8a', '#ffc93c', '#b57edc'][i % 3];
+    s += W ? `<path d="M${x} 119 V114 q0 -2 1.6 -2" stroke="#3f8a4a" stroke-width=".9" fill="none"/><path d="M${x + 1.6} 112 q-1.6 1 -.8 3.4 q.8 .6 1.6 0 q.8 -2.4 -.8 -3.4Z" fill="#fff" stroke="#c9d6e6" stroke-width=".4"/><ellipse cx="${x}" cy="119.5" rx="2.6" ry="1" fill="#fff"/>`
+      : `<line x1="${x}" y1="119" x2="${x}" y2="114" stroke="#3f8a4a" stroke-width="1"/><circle cx="${x}" cy="113" r="2.4" fill="${col}"/>`; }
   return s + '</svg>';
 }
 function pcardHTML(p, i, now) {
   return `<div class="pcard${now ? ' now' : ''}" style="--pc:${p.color}"><div class="ph"><span class="tok" style="background:${p.color};width:38px;height:38px;font-size:21px;margin:0">${esc(p.av)}</span>
-    <h3>${esc(p.name)}${p.bot ? ' <span class="who">computer</span>' : ''}${p.offline ? ' <span class="who off">offline</span>' : ''}</h3>${now && !G.over ? '<span class="turnflag">their turn</span>' : ''}</div>
+    <h3>${esc(p.name)}${p.bot ? ' <span class="who">computer</span>' : ''}${p.offline ? ' <span class="who off">offline</span>' : ''}</h3>${now && !G.over ? `<span class="turnflag">${G.final ? '🏁 last turn' : 'their turn'}</span>` : ''}</div>
     <div class="stats"><span title="coins">🪙 ${p.coins}</span><span title="flowers">🌸 ${p.flowers}</span>${p.lucky ? '<span title="Next problem pays double">🍀 ×2</span>' : ''}</div>
     <button class="housebtn" data-house="${i}" aria-label="Look at ${esc(p.name)}’s house">${houseSVG(p)}</button>
     <div class="prog"><span class="sbar"><i style="width:${Math.min(100, starsOf(p) / goalOf() * 100)}%"></i></span>⭐ ${Math.min(starsOf(p), goalOf())} / ${goalOf()}${setsOf(p).map(t => ' ' + t.ic).join('')}</div></div>`;
@@ -1015,7 +1028,15 @@ function renderView() {
   else if (v.k === 'shop') drawShop(v, p);
   else if (v.k === 'bot') drawBot(v, p);
   else if (v.k === 'bought') drawBought(v, p);
+  else if (v.k === 'first') { const key = 'first' + v.pi + v.rolls.join(''); if (shownKey !== key) { shownKey = key; drawFirst(v); } }
   takeoverBtn(v);
+}
+function drawFirst(v) {
+  const faces = ['', '⚀', '⚁', '⚂', '⚃', '⚄', '⚅'];
+  openModal(`<div class="mhead"><h3 style="font-size:26px">🎲 Who goes first?</h3></div><p class="tip">Everyone rolls the dice. The highest number starts!</p>
+    <div style="display:grid;gap:10px;margin:14px 0">${G.players.map((q, i) => `<div style="display:flex;align-items:center;gap:12px;padding:10px 14px;border-radius:16px;border:2px solid ${i === v.pi ? '#f0a63a' : 'var(--line)'};background:${i === v.pi ? 'rgba(255,210,60,.18)' : 'transparent'};opacity:0;animation:firstIn .4s ${0.5 + i * 0.6}s forwards">
+      <span style="font-size:30px">${q.av}</span><b style="flex:1;font-size:20px">${esc(q.name)}</b><span style="font-size:46px;line-height:1">${faces[v.rolls[i]]}</span><b style="font-size:24px;width:28px;text-align:right">${v.rolls[i]}</b></div>`).join('')}</div>
+    <p class="reward" style="opacity:0;animation:firstIn .5s ${0.6 + G.players.length * 0.6}s forwards">${G.players[v.pi].av} ${esc(G.players[v.pi].name)} goes first!</p>`);
 }
 function takeoverBtn(v) {
   if (NET.mode !== 'host' || !G.view) return;
@@ -1227,9 +1248,11 @@ function drawGift(v, p) {
 function drawShop(v, p) {
   const me = mine(v.pi) && !p.bot;
   openModal(`<div class="mhead"><h3 style="font-size:22px">🛒 Market · ${esc(p.av)} ${esc(p.name)}</h3><span class="badge">🪙 ${p.coins} coins</span></div>
-    <p class="tip">${me ? `Pick decorations for your house! The first house with ⭐ ${goalOf()} beauty stars wins. You have ⭐ ${starsOf(p)}. Fancier decorations give more stars for each coin, so sometimes it pays to save up! Full 🎄 Christmas set: +4 ⭐ bonus, full 🌳 Garden set (flower boxes, apple tree, pond, swing): +2 ⭐.` : `${esc(p.name)} is shopping…`}</p>
-    <div class="shop">${DECOR.map(d => { const own = p.decor.includes(d.id), lock = xLocked(p, d); return `<div class="item${own ? ' own' : ''}${lock ? ' lockd' : ''}${d.id === 'xmas' || d.xm ? ' xm' : ''}"><div class="prev">${houseSVG(p, own ? null : d.id)}</div><b>${d.ic} ${d.n}</b><small>${d.d}</small><div class="price">🪙 ${d.c} → <span class="stars">⭐ ${d.s}</span></div>
-      ${own ? '<div style="font-weight:800;color:var(--ok)">✓ yours</div>' : lock ? '<div style="font-weight:800;color:#6b7d99;margin-top:6px">🔒 Buy ❄️ Christmas magic first</div>' : me ? `<button class="btn" style="margin-top:6px;min-height:40px;padding:6px 14px" data-buy="${d.id}" ${p.coins < d.c ? 'disabled' : ''}>${p.coins < d.c ? 'Need ' + (d.c - p.coins) + ' more' : 'Buy'}</button>` : ''}</div>`; }).join('')}</div>
+    <p class="tip">${me ? `Pick decorations for your house! When someone reaches ⭐ ${goalOf()}, the round is finished and the most stars wins. You have ⭐ ${starsOf(p)}. Fancier decorations give more stars for each coin, so sometimes it pays to save up! Full 🎄 Christmas set: +4 ⭐ bonus, full 🌳 Garden set (flower boxes, apple tree, pond, swing): +2 ⭐.` : `${esc(p.name)} is shopping…`}</p>
+    <div class="shop">${DECOR.map(d => { const own = p.decor.includes(d.id), lock = xLocked(p, d); return `<div class="item${own ? ' own' : ''}${lock ? ' lockd' : ''}${d.id === 'xmas' || d.xm ? ' xm' : ''}"><div class="prev">${houseSVG(p, own ? null : d.id)}</div><b>${d.ic} ${d.n}</b><small>${d.d}</small><div class="price">${priceOf(d)} → <span class="stars">⭐ ${d.s}</span></div>
+      ${own ? '<div style="font-weight:800;color:var(--ok)">✓ yours</div>' : lock ? '<div style="font-weight:800;color:#6b7d99;margin-top:6px">🔒 Buy ❄️ Christmas magic first</div>' : me ? `<button class="btn" style="margin-top:6px;min-height:40px;padding:6px 14px" data-buy="${d.id}" ${canPay(p, d) ? '' : 'disabled'}>${canPay(p, d) ? (d.fc ? 'Pick flowers' : 'Buy') : 'Need ' + (d.fc ? (d.fc - p.flowers) + ' more 🌸' : (d.c - p.coins) + ' more')}</button>` : ''}</div>`; }).join('')}</div>
+    <div class="card" style="display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-top:12px"><span style="font-size:40px">🐝</span><div style="flex:1;min-width:200px"><b>Bella the Bee buys flowers</b><span>She makes honey from them! Give her ${BELLA.give} 🌸 and get ${BELLA.get} 🪙. You have 🌸 ${p.flowers}.</span></div>
+      ${me ? `<button class="btn" style="min-height:40px;padding:6px 14px" data-buy="sell" ${p.flowers >= BELLA.give ? '' : 'disabled'}>${p.flowers >= BELLA.give ? `Sell ${BELLA.give} 🌸 for ${BELLA.get} 🪙` : 'Need ' + (BELLA.give - p.flowers) + ' more 🌸'}</button>` : ''}</div>
     <p class="fb good">${esc(v.msg || '')}</p>${me ? '<div class="row"><button class="btn green" id="shopDone">Done shopping</button></div>' : ''}`);
   mbox.querySelectorAll('[data-buy]').forEach(b => b.onclick = () => { mbox.querySelectorAll('[data-buy]').forEach(x => x.disabled = true); send({ t: 'buy', id: b.dataset.buy }); });
   const d = $('#shopDone'); if (d) d.onclick = () => { d.disabled = true; send({ t: 'shopDone' }); retryLater(d, { t: 'shopDone' }); };
@@ -1264,7 +1287,7 @@ function rescue() {
   if (waiter) { const k = waiter.kind; resolveWait(k, k === 'pz' ? { mistakes: 1, hints: 0 } : undefined); return; }
   if (sleeping.size) { [...sleeping].forEach(f => f()); return; }
   if (!G || G.over) return;
-  log('The teacher moved the game on.'); G.view = null; G.rolling = false; G.turn = (G.turn + 1) % G.players.length; store(); next();
+  log('The teacher moved the game on.'); G.rolling = false; advanceTurn();
 }
 async function next() {
   if (!G || G.over) return;
@@ -1287,7 +1310,7 @@ async function doRoll() {
   if (G !== g0) return;
   await land(p);
   if (G !== g0 || G.over) return;
-  G.view = null; G.turn = (G.turn + 1) % G.players.length; store(); next();
+  advanceTurn();
 }
 async function moveSteps(p, n) {
   for (let i = 0; i < n; i++) {
@@ -1309,6 +1332,33 @@ async function land(p) {
   else if (ty === 'market' || ty === 'start') await shop(p, pi);
   else if (ty === 'bee') { p.coins += 2; log(`${p.name} found honey: +2 coins! 🐝`); sync(); await wait(800); }
 }
+function foxPay(p, chal) { const c = reward(p, chal, 0, 0) + 1; p.coins += 1; return c; }
+function checkReach(p) {
+  if (G.final || starsOf(p) < goalOf()) return;
+  G.final = true; G.finalBy = G.players.indexOf(p);
+  log(`🏁 ${p.name} reached ⭐ ${goalOf()}! Everyone finishes this round, then the most beautiful house wins.`);
+}
+function advanceTurn() {
+  G.view = null; G.turn = (G.turn + 1) % G.players.length;
+  if (G.final && G.turn === (G.first || 0)) return finishGame();
+  store(); next();
+}
+function rankKey(q) { return [starsOf(q), q.coins, q.flowers]; }
+function finishGame() {
+  const cmp = (a, b) => { const x = rankKey(a), y = rankKey(b); for (let i = 0; i < 3; i++) if (x[i] !== y[i]) return y[i] - x[i]; return 0; };
+  const order = G.players.map((q, i) => i).sort((a, b) => cmp(G.players[a], G.players[b]));
+  G.winner = order[0]; G.tie = order.filter(i => cmp(G.players[i], G.players[order[0]]) === 0);
+  G.over = true; G.busy = false; G.view = null; clearSaved(); sync();
+}
+async function rollForFirst() {
+  const n = G.players.length; let rolls, best, top;
+  do { rolls = G.players.map(() => R(1, 6)); best = Math.max(...rolls); top = rolls.map((r, i) => r === best ? i : -1).filter(i => i >= 0); } while (top.length > 1);
+  G.first = top[0]; G.turn = top[0]; G.busy = true;
+  G.view = { k: 'first', pi: top[0], rolls };
+  log(`🎲 Everyone rolled. ${G.players[top[0]].name} rolled ${best} and goes first!`); sync();
+  await wait(4200);
+  G.view = null; store(); next();
+}
 function reward(p, chal, mistakes, hints) {
   const perfect = mistakes === 0 && hints === 0;
   let c = coinsFor(chal, mistakes, hints);
@@ -1326,7 +1376,7 @@ async function humanProblem(p, pi, chal) {
   G.view = null; sync();
 }
 async function botProblem(p, pi, chal) {
-  const q = makeProblem(chal, G.set.level), v = q.v, wrong = Math.random() < 0.3;
+  const q = makeProblem(chal, G.set.level), v = q.v, wrong = Math.random() < 0.15;
   if (q.t.pure) {
     const fr = wrong ? FLIP[v.fr] : v.fr, d = (fr === '<' || fr === '≤') ? -1 : 1, tx = v.B + d * 2;
     const lines = [eqText(q.k, v), ...q.steps.map(stepLine)];
@@ -1339,7 +1389,7 @@ async function botProblem(p, pi, chal) {
     if (hum.length) { G.view.stage = 'judge'; sync(); await waitFor('judge', 120000); }
     const ck = checkOf(q.k, v, tx), real = checkOf(q.k, v, v.x);
     G.players.forEach(h => { if (!h.bot && h.owner in G.view.judged && ((G.view.judged[h.owner] === 'bad') === wrong)) h.coins++; });
-    const c = wrong ? 0 : reward(p, chal, 0, 0);
+    const c = wrong ? 0 : foxPay(p, chal);
     Object.assign(G.view, { stage: 'result', coins: c, ansX: F(tx), check: `${ck.e} = ${F(ck.val)}, and ${F(ck.val)} ${ck.rel} ${F(ck.t)} is ${REL_OK[ck.rel](rd(ck.val), ck.t) ? 'true ✓' : 'false ✗'}`, correct: `x ${v.fr} ${F(v.B)} (test x = ${F(v.x)}: ${real.e} = ${F(real.val)} ${real.rel} ${F(real.t)} ✓)` });
     log(wrong ? `${p.name} made a mistake: no coins.` : `${p.name} solved it: +${c} coins.`);
     sync();
@@ -1369,7 +1419,7 @@ async function botProblem(p, pi, chal) {
   const ckText = ck.rel ? `${ck.e} = ${F(ck.val)}, and ${F(ck.val)} ${ck.rel} ${F(ck.t)} is ${REL_OK[ck.rel](rd(ck.val), ck.t) ? 'true ✓' : 'false ✗'}` : `${ck.e} = ${F(ck.val)} ${rd(ck.val) === rd(ck.t) ? '✓' : '✗ (it should be ' + F(ck.t) + ')'}`;
   const realText = real.rel ? `${real.e} = ${F(real.val)} ${real.rel} ${F(real.t)} ✓` : `${real.e} = ${F(real.t)} ✓`;
   G.players.forEach(h => { if (!h.bot && h.owner in G.view.judged && ((G.view.judged[h.owner] === 'bad') === wrong)) h.coins++; });
-  const c = wrong ? 0 : reward(p, chal, 0, 0);
+  const c = wrong ? 0 : foxPay(p, chal);
   Object.assign(G.view, { stage: 'result', coins: c, ansX: F(ansX), check: ckText, correct: `${q.t.ans(v.x)} (check: ${realText})` });
   log(wrong ? `${p.name} made a mistake: no coins.` : `${p.name} solved it: +${c} coins.`);
   sync();
@@ -1378,10 +1428,11 @@ async function botProblem(p, pi, chal) {
 }
 function buy(pi, id) {
   const p = G.players[pi], d = DECOR.find(x => x.id === id);
-  if (!d || p.decor.includes(id) || p.coins < d.c || G.over || xLocked(p, d)) return;
-  p.coins -= d.c; p.decor.push(id); log(`${p.name} bought ${d.n} ${d.ic}.`);
+  if (id === 'sell' && !G.over && p.flowers >= BELLA.give) { p.flowers -= BELLA.give; p.coins += BELLA.get; log(`${p.name} gave Bella the Bee ${BELLA.give} flowers: +${BELLA.get} coins 🐝`); G.view.msg = `🐝 Bella says thank you! +${BELLA.get} coins.`; sync(); return; }
+  if (!d || p.decor.includes(id) || !canPay(p, d) || G.over || xLocked(p, d)) return;
+  if (d.fc) p.flowers -= d.fc; else p.coins -= d.c; p.decor.push(id); log(`${p.name} ${d.fc ? 'made' : 'bought'} ${d.n} ${d.ic}.`);
   G.view.msg = `${d.ic} ${d.n} is now on your house!`;
-  if (starsOf(p) >= goalOf()) { G.over = true; G.winner = pi; clearSaved(); resolveWait('shop'); }
+  checkReach(p);
   sync();
 }
 async function shop(p, pi) {
@@ -1389,10 +1440,11 @@ async function shop(p, pi) {
     const items = DECOR.filter(d => !p.decor.includes(d.id)).sort((a, b) => b.c - a.c || Math.random() - .5);
     const saving = p.coins < 8 && p.coins >= 5 && Math.random() < 0.4 && DECOR.some(d => d.c === 8 && !p.decor.includes(d.id) && !xLocked(p, d));
     if (saving) log(`${p.name} is saving up for something fancy! 💰`);
-    if (!saving) for (const d of items) if (p.coins >= d.c && !G.over && !xLocked(p, d)) {
-      p.coins -= d.c; p.decor.push(d.id); log(`${p.name} bought ${d.n} ${d.ic}.`);
+    while (p.decor.includes('bouquet') && p.flowers >= BELLA.give) { p.flowers -= BELLA.give; p.coins += BELLA.get; log(`${p.name} gave Bella the Bee ${BELLA.give} flowers: +${BELLA.get} coins 🐝`); }
+    if (!saving) for (const d of items) if (canPay(p, d) && !G.over && !xLocked(p, d)) {
+      if (d.fc) p.flowers -= d.fc; else p.coins -= d.c; p.decor.push(d.id); log(`${p.name} ${d.fc ? 'made' : 'bought'} ${d.n} ${d.ic}.`);
       G.view = { k: 'bought', pi, item: d.id }; sync(); await wait(2200);
-      if (starsOf(p) >= goalOf()) { G.over = true; G.winner = pi; clearSaved(); sync(); return; }
+      checkReach(p);
     }
     G.view = null; sync(); return;
   }
@@ -1404,9 +1456,10 @@ function gameOver() {
   if (!$('#over').hidden) return;
   closeModal();
   const w = G.players[G.winner];
-  $('#winTitle').textContent = `${w.av} ${w.name} wins!`;
-  $('#winMsg').textContent = `The most beautiful house: first to ⭐ ${goalOf()} beauty stars. Great problem solving, everyone!`;
-  $('#winSide').innerHTML = G.players.slice().sort((a, b) => starsOf(b) - starsOf(a) || b.flowers - a.flowers).map(p => pcardHTML(p, 0, p === w)).join('');
+  const tie = (G.tie || []).length > 1;
+  $('#winTitle').textContent = tie ? `It’s a tie! ${G.tie.map(i => G.players[i].av + ' ' + G.players[i].name).join(' & ')}` : `${w.av} ${w.name} wins!`;
+  $('#winMsg').textContent = `Everyone finished the last round. The most beauty stars wins (if equal: more coins, then more flowers). Great problem solving, everyone!`;
+  $('#winSide').innerHTML = G.players.slice().sort((a, b) => starsOf(b) - starsOf(a) || b.coins - a.coins || b.flowers - a.flowers).map(p => pcardHTML(p, 0, tie ? G.tie.includes(G.players.indexOf(p)) : p === w)).join('');
   show('over');
   if (!matchMedia('(prefers-reduced-motion: reduce)').matches) for (let i = 0; i < 40; i++) {
     const c = document.createElement('span'); c.className = 'confetti'; c.textContent = pick(['🌸', '🌼', '⭐', '🌷', '🪙']);
