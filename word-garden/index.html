@@ -485,9 +485,79 @@ const TPL = [
     dis: 'The candle cost $[d].', means: ['the number of hours the candle burns', 'the height it must keep', 'the cm it burns each hour'],
     lab: { S: 'height at the start', a: 'cm burned each hour', L: 'the least height' }, ans: v => `It can burn for at most ${v} hours.`, bad: v => `It must burn for at least ${v} hours.` }
   ,
+  /* ---- more inequality stories ---- */
+  { k: 'irate', ineq: true, dir: 'most', gen: () => { const a = R(4, 7); return { a, b: R(3, 6), x: R(3, 8), r: R(0, a - 1) }; }, unit: 'games',
+    s: 'Bowling costs $[b] for the shoes plus $[a] for each game. Kim has $[T] and cannot spend more. How many games can she bowl?',
+    dis: 'The bowling alley has [d] lanes.', means: ['the number of games Kim bowls', 'the money Kim has', 'the price of one game'],
+    lab: { a: 'price per game', b: 'price of the shoes', T: 'the most she can spend' }, ans: v => `She can bowl at most ${v} games.`, bad: v => `She must bowl at least ${v} games.` },
+  { k: 'irate', ineq: true, dir: 'most', gen: () => { const a = R(15, 30); return { a, b: R(70, 95), x: R(5, 15), r: R(0, a - 1) }; }, unit: 'boxes',
+    s: 'An elevator can carry at most [T] kg. A worker who weighs [b] kg rides with boxes of [a] kg each. How many boxes can he take?',
+    dis: 'The building has [d] floors.', means: ['the number of boxes in the elevator', 'the most the elevator can carry', 'the weight of one box'],
+    lab: { a: 'kg in each box', b: 'the worker’s weight', T: 'the most it can carry' }, ans: v => `He can take at most ${v} boxes.`, bad: v => `He must take at least ${v} boxes.` },
+  { k: 'irate', ineq: true, dir: 'most', gen: () => { const a = R(6, 12); return { a, b: R(30, 60), x: R(8, 20), r: R(0, a - 1) }; }, unit: 'children',
+    s: 'A pizza party costs $[b] for the room plus $[a] for each child. The class can spend no more than $[T]. How many children can come?',
+    dis: 'Each pizza has [d] slices.', means: ['the number of children at the party', 'the money the class can spend', 'the price for one child'],
+    lab: { a: 'price per child', b: 'price of the room', T: 'the most they can spend' }, ans: v => `At most ${v} children can come.`, bad: v => `At least ${v} children must come.` },
+  { k: 'irate', ineq: true, dir: 'most', gen: () => { const a = R(2, 5); return { a, b: R(5, 15), x: R(3, 10), r: R(0, a - 1) }; }, unit: 'levels',
+    s: 'A game app costs $[b] to download, and every new level costs $[a]. Max can spend at most $[T]. How many levels can he buy?',
+    dis: 'Max has played the game for [d] days.', means: ['the number of levels Max buys', 'the money Max can spend', 'the price of one level'],
+    lab: { a: 'price per level', b: 'price of the app', T: 'the most he can spend' }, ans: v => `He can buy at most ${v} levels.`, bad: v => `He must buy at least ${v} levels.` },
+  { k: 'imore', ineq: true, dir: 'least', rel: '>', gen: () => { const a = R(2, 5); return { a, b: R(5, 20), x: R(3, 10), r: R(0, a - 1) }; }, unit: 'weeks',
+    s: 'A sunflower is [b] cm tall and grows [a] cm every week. It wins a prize if it is taller than [T] cm. How many weeks must it grow?',
+    dis: 'The garden has [d] sunflowers.', means: ['the number of weeks the sunflower grows', 'the height it must beat', 'the cm it grows each week'],
+    lab: { a: 'cm each week', b: 'height now', T: 'height it must beat' }, ans: v => `It must grow for at least ${v} weeks.`, bad: v => `It can grow for at most ${v} weeks.` },
+  { k: 'imore', ineq: true, dir: 'least', rel: '≥', gen: () => { const a = R(15, 30); return { a, b: R(20, 60), x: R(3, 9), r: R(1, a) }; }, unit: 'days',
+    s: 'Nina has read [b] pages of her book. She reads [a] pages a day. She wants to read at least [T] pages before the book club. How many days must she read?',
+    dis: 'The book club has [d] members.', means: ['the number of days Nina reads', 'the pages Nina wants to read', 'the pages she reads each day'],
+    lab: { a: 'pages each day', b: 'pages read already', T: 'the least she wants' }, ans: v => `She must read for at least ${v} days.`, bad: v => `She can read for at most ${v} days.` },
+  { k: 'imore', ineq: true, dir: 'least', rel: '>', gen: () => { const a = R(20, 50); return { a, b: R(10, 90), x: R(3, 9), r: R(0, a - 1) }; }, unit: 'rounds',
+    s: 'Jay has [b] coins in a video game. He wins [a] coins every round. He needs more than [T] coins to unlock a dragon. How many rounds must he play?',
+    dis: 'The game has [d] worlds.', means: ['the number of rounds Jay plays', 'the coins Jay needs to beat', 'the coins for one round'],
+    lab: { a: 'coins each round', b: 'coins he has', T: 'coins he must beat' }, ans: v => `He must play at least ${v} rounds.`, bad: v => `He can play at most ${v} rounds.` },
+  { k: 'ileft', ineq: true, dir: 'most', gen: () => { const a = R(4, 8); return { a, x: R(3, 8), L: R(10, 25), r: R(0, a - 1) }; }, unit: 'videos',
+    s: 'Lily’s phone battery is at [S]%. Each video uses [a]% of the battery. She wants at least [L]% left for the trip home. How many videos can she watch?',
+    dis: 'Her phone has [d] apps.', means: ['the number of videos Lily watches', 'the battery she wants to keep', 'the battery one video uses'],
+    lab: { S: 'battery now', a: '% for each video', L: 'the least she keeps' }, ans: v => `She can watch at most ${v} videos.`, bad: v => `She must watch at least ${v} videos.` },
+  { k: 'ileft', ineq: true, dir: 'most', gen: () => { const a = R(8, 15); return { a, x: R(4, 10), L: R(20, 50), r: R(0, a - 1) }; }, unit: 'cows',
+    s: 'A water tank holds [S] liters. Each cow drinks [a] liters. At least [L] liters must stay in the tank. How many cows can drink?',
+    dis: 'The farm has [d] chickens.', means: ['the number of cows that drink', 'the water that must stay', 'the liters one cow drinks'],
+    lab: { S: 'liters in the tank', a: 'liters for each cow', L: 'the least that stays' }, ans: v => `At most ${v} cows can drink.`, bad: v => `At least ${v} cows must drink.` },
+  { k: 'ileft', ineq: true, dir: 'most', gen: () => { const a = R(2, 4); return { a, x: R(3, 8), L: R(3, 8), r: R(0, a - 1) }; }, unit: 'snacks',
+    s: 'Omar has $[S]. Snacks cost $[a] each. He wants to keep at least $[L] for the bus home. How many snacks can he buy?',
+    dis: 'The bus ride takes [d] minutes.', means: ['the number of snacks Omar buys', 'the money he keeps for the bus', 'the price of one snack'],
+    lab: { S: 'money he has', a: 'price of a snack', L: 'the least he keeps' }, ans: v => `He can buy at most ${v} snacks.`, bad: v => `He must buy at least ${v} snacks.` },
+  { k: 'ione', ineq: true, dir: 'most', rel: '≤', gen: () => { const a = R(7, 12); return { a, x: R(4, 12), r: R(0, a - 1) }; }, unit: 'tickets',
+    s: 'Movie tickets cost $[a] each. The club has $[T] and cannot spend more. How many tickets can they buy?',
+    dis: 'The movie is [d] minutes long.', means: ['the number of tickets the club buys', 'the money the club has', 'the price of one ticket'],
+    lab: { a: 'price of a ticket', T: 'the most they can spend' }, ans: v => `They can buy at most ${v} tickets.`, bad: v => `They must buy at least ${v} tickets.` },
+  { k: 'ione', ineq: true, dir: 'most', rel: '≤', gen: () => { const a = R(20, 30); return { a, x: R(10, 30), r: R(0, a - 1) }; }, unit: 'bags',
+    s: 'A van can carry no more than [T] kg. Each bag of rice weighs [a] kg. How many bags can the van carry?',
+    dis: 'The van has [d] liters of fuel.', means: ['the number of bags in the van', 'the most the van can carry', 'the weight of one bag'],
+    lab: { a: 'kg in each bag', T: 'the most it can carry' }, ans: v => `It can carry at most ${v} bags.`, bad: v => `It must carry at least ${v} bags.` },
+  { k: 'ione', ineq: true, dir: 'least', rel: '≥', gen: () => { const a = R(6, 12); return { a, x: R(4, 10), r: R(1, a) }; }, unit: 'packs',
+    s: 'Stickers come in packs of [a]. Ava needs at least [T] stickers for her class. How many packs must she buy?',
+    dis: 'Each pack costs $[d].', means: ['the number of packs Ava buys', 'the stickers Ava needs', 'the stickers in one pack'],
+    lab: { a: 'stickers in a pack', T: 'the least she needs' }, ans: v => `She must buy at least ${v} packs.`, bad: v => `She can buy at most ${v} packs.` },
+  { k: 'ione', ineq: true, dir: 'least', rel: '>', gen: () => { const a = R(5, 9); return { a, x: R(4, 12), r: R(0, a - 1) }; }, unit: 'dogs',
+    s: 'Tom earns $[a] for each dog he walks. He wants to earn more than $[T] for a new skateboard. How many dogs must he walk?',
+    dis: 'Tom’s street has [d] houses.', means: ['the number of dogs Tom walks', 'the money he must beat', 'the money for one dog'],
+    lab: { a: 'money for each dog', T: 'money he must beat' }, ans: v => `He must walk at least ${v} dogs.`, bad: v => `He can walk at most ${v} dogs.` },
+  { k: 'icombine', ineq: true, dir: 'most', rel: '≤', gen: () => { const a = R(3, 6), b = R(1, 2); return { a, b, x: R(3, 9), r: R(0, a + b - 1) }; }, unit: 'of each',
+    s: 'Ella buys the same number of notebooks and pens. A notebook costs $[a] and a pen costs $[b]. She can spend at most $[T]. How many of each can she buy?',
+    dis: 'Her school bag has [d] pockets.', means: ['the number of notebooks (and of pens) Ella buys', 'the money Ella can spend', 'the price of one notebook'],
+    lab: { a: 'price of a notebook', b: 'price of a pen', T: 'the most she can spend' }, ans: v => `She can buy at most ${v} of each.`, bad: v => `She must buy at least ${v} of each.` },
+  { k: 'icombine', ineq: true, dir: 'most', rel: '≤', gen: () => { const a = R(60, 90), b = R(20, 40); return { a, b, x: R(3, 8), r: R(0, a + b - 1) }; }, unit: 'of each',
+    s: 'A bakery puts the same number of muffins and cookies in a gift box. A muffin weighs [a] g and a cookie weighs [b] g. A box can hold no more than [T] g. How many of each fit?',
+    dis: 'The bakery opens at [d] minutes past 7.', means: ['the number of muffins (and of cookies) in the box', 'the most the box can hold', 'the weight of one muffin'],
+    lab: { a: 'g for a muffin', b: 'g for a cookie', T: 'the most it can hold' }, ans: v => `At most ${v} of each fit.`, bad: v => `At least ${v} of each must fit.` },
+  { k: 'icombine', ineq: true, dir: 'least', rel: '≥', gen: () => { const a = R(5, 9), b = R(2, 4); return { a, b, x: R(3, 9), r: R(1, a + b) }; }, unit: 'of each',
+    s: 'In a game, a red gem is worth [a] points and a blue gem is worth [b] points. Mia always collects the same number of red and blue gems. She needs at least [T] points. How many of each must she collect?',
+    dis: 'The game has [d] levels.', means: ['the number of red (and of blue) gems Mia collects', 'the points Mia needs', 'the points for one red gem'],
+    lab: { a: 'points for red', b: 'points for blue', T: 'the least she needs' }, ans: v => `She must collect at least ${v} of each.`, bad: v => `She can collect at most ${v} of each.` }
+  ,
   ...['padd', 'psub', 'pmul', 'pdiv', 'pneg', 'p2'].map(k => ({ k, pure: true, gen: () => genPure(k), means: ['x'], ans: () => '' }))
 ];
-const LEVELS = { two: ['rate', 'more', 'fewer', 'left', 'split'], like: ['combine', 'together', 'rect'], mix: ['rate', 'more', 'fewer', 'left', 'split', 'combine', 'together', 'rect'], ineq: ['irate', 'imore', 'ileft'], ineq1: ['padd', 'psub', 'pmul', 'pdiv'] };
+const LEVELS = { two: ['rate', 'more', 'fewer', 'left', 'split'], like: ['combine', 'together', 'rect'], mix: ['rate', 'more', 'fewer', 'left', 'split', 'combine', 'together', 'rect'], ineq: ['irate', 'imore', 'ileft', 'ione', 'icombine'], ineq1: ['padd', 'psub', 'pmul', 'pdiv'] };
 const PURE_STAR = ['pneg', 'pneg', 'p2'];
 
 /* ---- first-steps inequalities (no story) ---- */
@@ -532,6 +602,7 @@ function derive(k, v) {
   else if (k === 'irate') { v.rel = '≤'; v.T = v.a * v.x + v.b + v.r; v.B = rd((v.T - v.b) / v.a); }
   else if (k === 'imore') { v.T = v.a * (v.x - 1) + v.b + v.r; v.B = rd((v.T - v.b) / v.a); }
   else if (k === 'ileft') { v.rel = '≥'; v.S = v.L + v.a * v.x + v.r; v.B = rd((v.S - v.L) / v.a); }
+  else if (k === 'ione' || k === 'icombine') { const c = k === 'ione' ? v.a : v.a + v.b; v.T = (v.rel === '≤' ? c * v.x : c * (v.x - 1)) + v.r; v.B = rd(v.T / c); }
 }
 const REL_OK = { '<': (a, b) => a < b, '>': (a, b) => a > b, '≤': (a, b) => a <= b, '≥': (a, b) => a >= b };
 const stepLine = s => s.choice ? s.text : `${s.pre}${F(s.ans)}${s.post}`;
@@ -540,16 +611,18 @@ function skel(k) {
   return { rate: [S_('a'), 'x', O_('+'), S_('b'), '=', S_('T')], more: [S_('a'), 'x', O_('+'), S_('b'), '=', S_('T')], fewer: [S_('a'), 'x', O_('−'), S_('b'), '=', S_('T')],
     left: [S_('S'), O_('−'), S_('a'), 'x', '=', S_('L')], split: ['x ÷', S_('n'), O_('+'), S_('e'), '=', S_('T')], combine: [S_('a'), 'x', O_('+'), S_('b'), 'x', '=', S_('T')],
     together: ['x', O_('+'), S_('k'), 'x', '=', S_('T')], rect: ['x +', S_('k'), 'x + x +', S_('k2'), 'x', '=', S_('P')],
-    irate: [S_('a'), 'x', O_('+'), S_('b'), { rel: 1 }, S_('T')], imore: [S_('a'), 'x', O_('+'), S_('b'), { rel: 1 }, S_('T')], ileft: [S_('S'), O_('−'), S_('a'), 'x', { rel: 1 }, S_('L')] }[k];
+    irate: [S_('a'), 'x', O_('+'), S_('b'), { rel: 1 }, S_('T')], imore: [S_('a'), 'x', O_('+'), S_('b'), { rel: 1 }, S_('T')], ileft: [S_('S'), O_('−'), S_('a'), 'x', { rel: 1 }, S_('L')],
+    ione: [S_('a'), 'x', { rel: 1 }, S_('T')], icombine: [S_('a'), 'x', O_('+'), S_('b'), 'x', { rel: 1 }, S_('T')] }[k];
 }
 const slotVal = (v, key) => v[key === 'k2' ? 'k' : key];
 function eqText(k, v) {
   if (v.lhs) return `${v.lhs} ${v.rel} ${F(v.c)}`;
   return { rate: `${v.a}x + ${v.b} = ${v.T}`, more: `${v.a}x + ${v.b} = ${v.T}`, fewer: `${v.a}x − ${v.b} = ${v.T}`, left: `${v.S} − ${v.a}x = ${F(v.L)}`,
     split: `x ÷ ${v.n} + ${v.e} = ${v.T}`, combine: `${v.a}x + ${v.b}x = ${v.T}`, together: `x + ${v.k}x = ${v.T}`, rect: `x + ${v.k}x + x + ${v.k}x = ${v.P}`,
-    irate: `${v.a}x + ${v.b} ${v.rel} ${v.T}`, imore: `${v.a}x + ${v.b} ${v.rel} ${v.T}`, ileft: `${v.S} − ${v.a}x ${v.rel} ${v.L}` }[k];
+    irate: `${v.a}x + ${v.b} ${v.rel} ${v.T}`, imore: `${v.a}x + ${v.b} ${v.rel} ${v.T}`, ileft: `${v.S} − ${v.a}x ${v.rel} ${v.L}`, ione: `${v.a}x ${v.rel} ${v.T}`, icombine: `${v.a}x + ${v.b}x ${v.rel} ${v.T}` }[k];
 }
 function solveSteps(k, v) {
+  const dec = v.B !== undefined && !Number.isInteger(v.B) ? ' A decimal answer is fine.' : '';
   const div = (c, from) => ({ ins: `Undo the × ${c}: divide both sides by ${c}.`, pre: 'x = ', post: '', ans: v.x, hint: `${F(from)} ÷ ${c} = ?` });
   const keep = 'The sign stays the same.';
   switch (k) {
@@ -571,10 +644,13 @@ function solveSteps(k, v) {
     case 'together': return [{ ins: 'Combine like terms. Remember: x is the same as 1x.', pre: '', post: `x = ${v.T}`, ans: 1 + v.k, hint: `1 + ${v.k} = ?` }, div(1 + v.k, v.T)];
     case 'rect': return [{ ins: 'Combine like terms. Each x is 1x.', pre: '', post: `x = ${v.P}`, ans: 2 + 2 * v.k, hint: `1 + ${v.k} + 1 + ${v.k} = ?` }, div(2 + 2 * v.k, v.P)];
     case 'irate': case 'imore': return [{ ins: `Subtract ${v.b} from both sides. The sign stays the same.`, pre: `${v.a}x ${v.rel} `, post: '', ans: v.T - v.b, hint: `${v.T} − ${v.b} = ?` },
-      { ins: `Divide both sides by ${v.a}. ${v.a} is positive, so the sign stays. A decimal answer is fine.`, pre: `x ${v.rel} `, post: '', ans: v.B, tol: true, hint: `${v.T - v.b} ÷ ${v.a} = ?  (a decimal is OK, like 6.4)` }];
+      { ins: `Divide both sides by ${v.a}. ${v.a} is positive, so the sign stays.${dec}`, pre: `x ${v.rel} `, post: '', ans: v.B, tol: true, hint: `${v.T - v.b} ÷ ${v.a} = ?${dec ? '  (a decimal is OK, like 6.4)' : ''}` }];
+    case 'ione': return [{ ins: `Divide both sides by ${v.a}. ${v.a} is positive, so the sign stays.${dec}`, pre: `x ${v.rel} `, post: '', ans: v.B, tol: true, hint: `${v.T} ÷ ${v.a} = ?` }];
+    case 'icombine': return [{ ins: 'Combine like terms: add the numbers in front of x.', pre: '', post: `x ${v.rel} ${v.T}`, ans: v.a + v.b, hint: `${v.a} + ${v.b} = ?` },
+      { ins: `Divide both sides by ${v.a + v.b}. It is positive, so the sign stays.${dec}`, pre: `x ${v.rel} `, post: '', ans: v.B, tol: true, hint: `${v.T} ÷ ${v.a + v.b} = ?` }];
     case 'ileft': return [{ ins: `Subtract ${v.S} from both sides. The sign stays the same.`, pre: `−${v.a}x ≥ `, post: '', ans: v.L - v.S, hint: `${v.L} − ${v.S} = ?` },
       { choice: true, ins: `Next, divide both sides by −${v.a}. What happens to the ≥ sign?`, opts: ['It stays ≥', 'It flips to ≤'], ok: 1, text: `÷(−${v.a}) flips the sign: ≥ becomes ≤`, hint: 'Multiplying or dividing by a NEGATIVE number flips the sign.' },
-      { ins: `Divide both sides by −${v.a}. A negative ÷ a negative is positive.`, pre: 'x ≤ ', post: '', ans: v.B, tol: true, hint: `${F(v.L - v.S)} ÷ (−${v.a}) = ?  (a decimal is OK)` }];
+      { ins: `Divide both sides by −${v.a}. A negative ÷ a negative is positive.${dec}`, pre: 'x ≤ ', post: '', ans: v.B, tol: true, hint: `${F(v.L - v.S)} ÷ (−${v.a}) = ?${dec ? '  (a decimal is OK)' : ''}` }];
   }
 }
 function checkOf(k, v, x) {
@@ -589,11 +665,18 @@ function checkOf(k, v, x) {
     case 'rect': return { e: `${F(x)} + ${v.k}(${F(x)}) + ${F(x)} + ${v.k}(${F(x)})`, val: (2 + 2 * v.k) * x, t: v.P };
     case 'irate': case 'imore': return { e: `${v.a}(${F(x)}) + ${v.b}`, val: v.a * x + v.b, t: v.T, rel: v.rel };
     case 'ileft': return { e: `${v.S} − ${v.a}(${F(x)})`, val: v.S - v.a * x, t: v.L, rel: v.rel };
+    case 'ione': return { e: `${v.a}(${F(x)})`, val: v.a * x, t: v.T, rel: v.rel };
+    case 'icombine': return { e: `${v.a}(${F(x)}) + ${v.b}(${F(x)})`, val: (v.a + v.b) * x, t: v.T, rel: v.rel };
   }
 }
+const recentT = [];
 function makeProblem(chal, level) {
-  const pool = TPL.filter(t => (level === 'ineq1' && chal ? PURE_STAR : LEVELS[level]).includes(t.k));
-  const t = pick(pool);
+  let kinds = level === 'ineq1' && chal ? PURE_STAR : LEVELS[level];
+  if (level === 'imix') kinds = Math.random() < 0.5 ? (chal ? PURE_STAR : LEVELS.ineq1) : LEVELS.ineq;
+  const pool = TPL.filter(t => kinds.includes(t.k));
+  const fresh = pool.filter(t => !recentT.includes(TPL.indexOf(t)));
+  const t = pick(fresh.length ? fresh : pool);
+  recentT.push(TPL.indexOf(t)); if (recentT.length > Math.min(12, TPL.length - 2)) recentT.shift();
   if (t.pure) {
     const v = t.gen(), eq = eqText(t.k, v);
     return { ti: TPL.indexOf(t), t, k: t.k, v, chal, text: `Solve the inequality ${eq} and show it on a number line.`, step: 0, sub: 0, fill: {}, op: {}, sel: null, hints: 0, mistakes: 0,
@@ -602,7 +685,9 @@ function makeProblem(chal, level) {
   }
   let v, text, keys;
   for (let g = 0; g < 80; g++) {
-    v = t.gen(); if (t.rel) v.rel = t.rel; derive(t.k, v); v.d = R(11, 45);
+    v = t.gen(); if (t.rel) v.rel = t.rel;
+    if (t.ineq && Math.random() < 0.7) v.r = t.dir === 'least' && t.rel === '≥' ? (t.k === 'icombine' ? v.a + v.b : v.a) : 0;
+    derive(t.k, v); v.d = R(11, 45);
     text = chal ? t.s.replace(/\s+([^.!?]+\?)$/, ' ' + t.dis + ' $1') : t.s;
     keys = [...text.matchAll(/\[(\w+)\]/g)].map(m => m[1]);
     const vals = keys.map(k2 => v[k2]);
@@ -802,7 +887,7 @@ function renderSetup() {
     renderSetup(); });
   $('#players').querySelectorAll('[data-name]').forEach(e => e.oninput = () => { setupRows[+e.dataset.name].name = e.value; });
   $('#players').querySelectorAll('[data-bot]').forEach(e => e.onchange = () => { setupRows[+e.dataset.bot].bot = e.value === 'b'; });
-  const lv = [['two', 'Two-step stories', 'like 2x + 3 = 19'], ['like', 'Combine like terms', 'like 4x + 5x = 72'], ['mix', 'Mixed', 'both kinds'], ['ineq1', 'Inequalities: first steps 🌱', 'like x + 4 < 9 · no stories'], ['ineq', 'Inequality stories ✨', 'like 15x + 20 ≤ 110']];
+  const lv = [['two', 'Two-step stories', 'like 2x + 3 = 19'], ['like', 'Combine like terms', 'like 4x + 5x = 72'], ['mix', 'Mixed', 'both kinds'], ['ineq1', 'Inequalities: first steps 🌱', 'like x + 4 < 9 · no stories'], ['ineq', 'Inequality stories ✨', '17 kinds of stories · like 15x + 20 ≤ 110'], ['imix', 'Inequalities mix 🎲', 'quick ones + stories, turn by turn']];
   $('#levelOpts').innerHTML = lv.map(([id, t, s]) => `<button class="opt" data-lv="${id}" aria-pressed="${setupSet.level === id}">${t}<small>${s}</small></button>`).join('');
   $('#levelOpts').querySelectorAll('[data-lv]').forEach(e => e.onclick = () => { setupSet.level = e.dataset.lv; renderSetup(); });
   const gl = [[3, 'Quick game', '⭐ 10 beauty · about 20 min'], [4, 'Normal game', '⭐ 15 beauty · about 30 min'], [6, 'Long game', '⭐ 24 beauty']];
