@@ -318,7 +318,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
     <h3>How to play</h3>
     <div class="legend"><span>🌼 Problem · 3 coins</span><span>⭐ Star · 5 coins</span><span>🎁 Gift card</span><span>🛒 Market</span><span>🏡 Start · +2</span><span>🐝 Bee · +2</span></div>
     <p class="rules"><b>🎲 Roll</b> and walk around the garden path. <b>🌼 Flower space:</b> solve a word problem (3 coins). <b>⭐ Star space:</b> a harder problem (5 coins). <b>Every mistake or hint costs 1 coin</b>, so think before you tap! Solving with no mistakes and no hints earns +1 bonus coin and a flower for your garden. <b>🎁 Gift:</b> draw a surprise card. <b>🛒 Market</b> and <b>🏡 Start:</b> buy decorations. Each one gives ⭐ beauty stars: cheap ones about 2 ⭐ for 3 coins, the fanciest 8 ⭐ for 8 coins, so saving up pays off! Full 🎄 Christmas set +4 ⭐, full 🌳 Garden set +2 ⭐. <b>🏁 The end:</b> when someone reaches the star goal, everyone still finishes the round (same number of turns for all). Most stars wins; if equal, more coins. <b>🤖 The computer player</b> (you choose the animal) is quick: +1 coin for each correct answer, but catch its mistakes for +1 coin yourself! <b>🌸 Flowers</b> (for perfect answers and some gifts): pick 5 for a 💐 bouquet (+4 ⭐), or sell 3 to Bella the Bee for 2 coins at the market. In winter they sleep under the snow as snowdrops. <b>🐝 Bee:</b> +2 coins. Passing Start gives +2 coins.</p>
-    <p class="rules"><b>Every problem has 5 steps:</b> Read (what is x?) → Build the equation from the story → Solve → Check back → Answer in a sentence. Online, everyone watches the player who is solving, live.</p>
+    <p class="rules"><b>Every problem has 5 steps:</b> Read (what is x?) → Build the equation from the story → Solve → Check back → Answer in a sentence. <b>Equations without a story have 3 steps:</b> Plan → Solve → Check back. Online, everyone watches the player who is solving, live.</p>
     <div class="row"><button class="btn green" id="startBtn" style="font-size:20px">Start the game 🌱</button><button class="btn ghost" id="galleryBtn">👀 See all decorations</button></div>
   </div>
 </section>
@@ -555,8 +555,26 @@ const TPL = [
     dis: 'The game has [d] levels.', means: ['the number of red (and of blue) gems Mia collects', 'the points Mia needs', 'the points for one red gem'],
     lab: { a: 'points for red', b: 'points for blue', T: 'the least she needs' }, ans: v => `She must collect at least ${v} of each.`, bad: v => `She can collect at most ${v} of each.` }
   ,
-  ...['padd', 'psub', 'pmul', 'pdiv', 'pneg', 'p2'].map(k => ({ k, pure: true, gen: () => genPure(k), means: ['x'], ans: () => '' }))
+  ...['padd', 'psub', 'pmul', 'pdiv', 'pneg', 'p2'].map(k => ({ k, pure: true, gen: () => genPure(k), means: ['x'], ans: () => '' })),
+  /* ---- one-step equations, no story: x + b, x − b, ax, x/a; star ones use negative numbers ---- */
+  ...['oadd', 'osub', 'omul', 'odiv', 'onadd', 'onsub', 'onmul', 'ondiv'].map(k => ({ k, eq: true, one: true, gen: () => genOne(k), means: ['x'], ans: v => `x = ${F(v)}`, wx: (v, r) => r }))
 ];
+const ONE_KINDS = ['oadd', 'osub', 'omul', 'odiv'], ONE_STAR = ['onadd', 'onsub', 'onmul', 'ondiv'];
+function genOne(k) {
+  const v = { rel: '=', a: R(2, 9), b: R(2, 12), x: R(2, 10) }, both = (w, n) => ({ s: `Subtract ${n} from both sides`, a: `Add ${n} to both sides`, d: `Divide both sides by ${n}`, m: `Multiply both sides by ${n}` }[w]);
+  if (k === 'osub') v.x = v.b + R(1, 10);
+  if (k === 'odiv') { v.a = R(2, 6); v.x *= v.a; }
+  if (k === 'onadd') v.x = -R(1, 9);
+  if (k === 'onsub') { v.b = R(3, 12); v.x = v.b - R(1, 9) || -1; }
+  if (k === 'onmul') { v.a = -v.a; v.x *= pick([-1, 1]); }
+  if (k === 'ondiv') { v.a = R(2, 6); v.x *= -v.a; }
+  const { a, b, x } = v;
+  [v.lhs, v.c, v.plan] = {
+    add: [`x + ${b}`, x + b, [both('s', b), both('a', b), both('d', b)]], sub: [`x − ${b}`, x - b, [both('a', b), both('s', b), both('m', b)]],
+    mul: [`${F(a)}x`, a * x, [both('d', F(a)), both('m', F(a)), both('s', F(Math.abs(a)))]], div: [`x/${a}`, x / a, [both('m', a), both('d', a), both('s', a)]] }[k.slice(-3)];
+  v.planOrder = shuffle([0, 1, 2]);
+  return v;
+}
 const LEVELS = { two: ['rate', 'more', 'fewer', 'left', 'split'], like: ['combine', 'together', 'rect'], mix: ['rate', 'more', 'fewer', 'left', 'split', 'combine', 'together', 'rect'], ineq: ['irate', 'imore', 'ileft', 'ione', 'icombine'], ineq1: ['padd', 'psub', 'pmul', 'pdiv'] };
 const PURE_STAR = ['pneg', 'pneg', 'p2'];
 
@@ -626,6 +644,10 @@ function solveSteps(k, v) {
   const div = (c, from) => ({ ins: `Undo the × ${c}: divide both sides by ${c}.`, pre: 'x = ', post: '', ans: v.x, hint: `${F(from)} ÷ ${c} = ?` });
   const keep = 'The sign stays the same.';
   switch (k) {
+    case 'oadd': case 'onadd': return [{ ins: `Subtract ${v.b} from both sides.`, pre: 'x = ', post: '', ans: v.x, hint: `${F(v.c)} − ${v.b} = ?` }];
+    case 'osub': case 'onsub': return [{ ins: `Add ${v.b} to both sides.`, pre: 'x = ', post: '', ans: v.x, hint: `${F(v.c)} + ${v.b} = ?` }];
+    case 'omul': case 'onmul': return [{ ins: `Divide both sides by ${F(v.a)}.`, pre: 'x = ', post: '', ans: v.x, hint: `${F(v.c)} ÷ ${v.a < 0 ? `(${F(v.a)})` : v.a} = ?` }];
+    case 'odiv': case 'ondiv': return [{ ins: `Multiply both sides by ${v.a}.`, pre: 'x = ', post: '', ans: v.x, hint: `${F(v.c)} × ${v.a} = ?` }];
     case 'padd': return [{ ins: `Subtract ${v.b} from both sides. ${keep}`, pre: `x ${v.rel} `, post: '', ans: v.B, hint: `${F(v.c)} − ${v.b} = ?` }];
     case 'psub': return [{ ins: `Add ${v.b} to both sides. ${keep}`, pre: `x ${v.rel} `, post: '', ans: v.B, hint: `${F(v.c)} + ${v.b} = ?` }];
     case 'pmul': return [{ ins: `Divide both sides by ${v.a}. ${v.a} is positive, so the sign stays the same.`, pre: `x ${v.rel} `, post: '', ans: v.B, hint: `${F(v.c)} ÷ ${v.a} = ?` }];
@@ -653,7 +675,13 @@ function solveSteps(k, v) {
       { ins: `Divide both sides by −${v.a}. A negative ÷ a negative is positive.${dec}`, pre: 'x ≤ ', post: '', ans: v.B, tol: true, hint: `${F(v.L - v.S)} ÷ (−${v.a}) = ?${dec ? '  (a decimal is OK)' : ''}` }];
   }
 }
+function eqCheck(k, v, x) {
+  const { a, b } = v, X = F(x);
+  const [e, val] = { add: [`${X} + ${b}`, x + b], sub: [`${X} − ${b}`, x - b], mul: [`${F(a)}(${X})`, a * x], div: [`${X} ÷ ${a}`, x / a] }[k.slice(-3)];
+  return { e, val, t: v.c };
+}
 function checkOf(k, v, x) {
+  if (v.rel === '=') return eqCheck(k, v, x);
   if (v.lhs) return { e: pureExpr(k, v, x), val: pureVal(k, v, x), t: v.c, rel: v.rel };
   switch (k) {
     case 'rate': case 'more': return { e: `${v.a}(${F(x)}) + ${v.b}`, val: v.a * x + v.b, t: v.T };
@@ -673,10 +701,15 @@ const recentT = [];
 function makeProblem(chal, level) {
   let kinds = level === 'ineq1' && chal ? PURE_STAR : LEVELS[level];
   if (level === 'imix') kinds = Math.random() < 0.5 ? (chal ? PURE_STAR : LEVELS.ineq1) : LEVELS.ineq;
+  if (level === 'eq1') kinds = chal ? ONE_STAR : ONE_KINDS;
   const pool = TPL.filter(t => kinds.includes(t.k));
   const fresh = pool.filter(t => !recentT.includes(TPL.indexOf(t)));
   const t = pick(fresh.length ? fresh : pool);
   recentT.push(TPL.indexOf(t)); if (recentT.length > Math.min(12, TPL.length - 2)) recentT.shift();
+  if (t.eq) {
+    const v = t.gen();
+    return { ti: TPL.indexOf(t), t, k: t.k, v, chal, text: `Solve the equation ${eqText(t.k, v)}.`, step: 1, sub: 0, fill: {}, op: {}, sel: null, hints: 0, mistakes: 0, steps: solveSteps(t.k, v), msg: '', cls: '', means: [], answers: [] };
+  }
   if (t.pure) {
     const v = t.gen(), eq = eqText(t.k, v);
     return { ti: TPL.indexOf(t), t, k: t.k, v, chal, text: `Solve the inequality ${eq} and show it on a number line.`, step: 0, sub: 0, fill: {}, op: {}, sel: null, hints: 0, mistakes: 0,
@@ -887,7 +920,7 @@ function renderSetup() {
     renderSetup(); });
   $('#players').querySelectorAll('[data-name]').forEach(e => e.oninput = () => { setupRows[+e.dataset.name].name = e.value; });
   $('#players').querySelectorAll('[data-bot]').forEach(e => e.onchange = () => { setupRows[+e.dataset.bot].bot = e.value === 'b'; });
-  const lv = [['two', 'Two-step stories', 'like 2x + 3 = 19'], ['like', 'Combine like terms', 'like 4x + 5x = 72'], ['mix', 'Mixed', 'both kinds'], ['ineq1', 'Inequalities: first steps 🌱', 'like x + 4 < 9 · no stories'], ['ineq', 'Inequality stories ✨', '17 kinds of stories · like 15x + 20 ≤ 110'], ['imix', 'Inequalities mix 🎲', 'quick ones + stories, turn by turn']];
+  const lv = [['eq1', 'One-step equations 🌱', 'like x + 5 = 12 or 3x = 21 · the easiest'], ['two', 'Two-step stories', 'like 2x + 3 = 19'], ['like', 'Combine like terms', 'like 4x + 5x = 72'], ['mix', 'Mixed', 'both kinds'], ['ineq1', 'Inequalities: first steps 🌱', 'like x + 4 < 9 · no stories'], ['ineq', 'Inequality stories ✨', '17 kinds of stories · like 15x + 20 ≤ 110'], ['imix', 'Inequalities mix 🎲', 'quick ones + stories, turn by turn']];
   $('#levelOpts').innerHTML = lv.map(([id, t, s]) => `<button class="opt" data-lv="${id}" aria-pressed="${setupSet.level === id}">${t}<small>${s}</small></button>`).join('');
   $('#levelOpts').querySelectorAll('[data-lv]').forEach(e => e.onclick = () => { setupSet.level = e.dataset.lv; renderSetup(); });
   const gl = [[3, 'Quick game', '⭐ 10 beauty · about 20 min'], [4, 'Normal game', '⭐ 15 beauty · about 30 min'], [6, 'Long game', '⭐ 24 beauty']];
@@ -1158,11 +1191,11 @@ function retryLater(btn, msg) {
 }
 function headHTML(p, chal, extra = '') {
   return `<div class="mhead"><span class="tok" style="background:${p.color};width:36px;height:36px">${esc(p.av)}</span><h3 style="font-size:22px">${esc(p.name)}</h3>
-    <span class="badge${chal ? ' chal' : ''}">${chal ? '⭐ Star problem' : G && G.set && G.set.level === 'ineq1' ? '🌼 Inequality' : '🌼 Word problem'}</span>${extra}</div>`;
+    <span class="badge${chal ? ' chal' : ''}">${chal ? '⭐ Star problem' : G && G.set && G.set.level === 'ineq1' ? '🌼 Inequality' : G && G.set && G.set.level === 'eq1' ? '🌼 Equation' : '🌼 Word problem'}</span>${extra}</div>`;
 }
 
 /* ---------------- word problem: owner solves, others watch live ---------------- */
-const STEPS = ['Read', 'Equation', 'Solve', 'Check', 'Answer'], PSTEPS = ['Sign', 'Plan', 'Solve', 'Test', 'Graph'];
+const STEPS = ['Read', 'Equation', 'Solve', 'Check', 'Answer'], ESTEPS = ['Plan', 'Solve', 'Check'], PSTEPS = ['Sign', 'Plan', 'Solve', 'Test', 'Graph'];
 const CLUES = /\b(each|every|per|in total|total|altogether|at most|at least|no more than|cannot spend more|more than|fewer than|times as many|times as long|times|left|equally|share|splits|together)\b/gi;
 function fromSnap(s) {
   const t = TPL[s.ti], v = s.v || {};
@@ -1185,15 +1218,15 @@ function potHTML(z) { const base = z.chal ? 5 : 3, left = Math.max(0, base - z.m
   return `<span class="potc">${Array.from({ length: base }, (_, i) => `<i class="${i < left ? '' : 'lost'}">🪙</i>`).join('')}</span><span class="potl">${left ? left + ' coin' + (left > 1 ? 's' : '') + ' to win' : 'no coins left'}</span>`; }
 function drawPz(z, p, ro) {
   const v = z.v, dis = ro ? 'disabled' : '';
-  let h = headHTML(p, z.chal, `<span class="pot" id="pot" title="Each mistake or hint costs 1 coin">${potHTML(z)}</span><div class="dots">${(z.t.pure ? PSTEPS : STEPS).map((s, i) => `<span class="${i === z.step ? 'on' : i < z.step ? 'done' : ''}">${i + 1}. ${s}</span>`).join('')}</div>`);
+  let h = headHTML(p, z.chal, `<span class="pot" id="pot" title="Each mistake or hint costs 1 coin">${potHTML(z)}</span><div class="dots">${(z.t.pure ? PSTEPS : z.t.eq ? ESTEPS : STEPS).map((s, i) => `<span class="${i + (z.t.eq ? 1 : 0) === z.step ? 'on' : i + (z.t.eq ? 1 : 0) < z.step ? 'done' : ''}">${i + 1}. ${s}</span>`).join('')}</div>`);
   if (ro) h += `<p class="wait" style="margin:0 0 8px">👀 You are watching ${esc(p.name)} solve. Solve it in your head too!</p>`;
   h += `<div class="story">${storyHTML(z, !ro && z.step === 1)}</div>`;
-  const pe = z.t.pure ? esc(eqText(z.k, v)) : '';
+  const pe = z.t.pure || z.t.eq ? esc(eqText(z.k, v)) : '';
   if (z.t.pure && z.step === 0) {
     h += `<p class="q">Step 1. Read it aloud. What does the sign mean?</p><p class="tip">&lt; less than · &gt; greater than · the little line under the sign means “or equal to”.</p><div class="choices">` +
       z.means.map((o, i) => `<button class="choice" data-mean="${i}" ${dis}>${esc(v.lhs)} <u>${esc(o.m)}</u> ${F(v.c)}</button>`).join('') + '</div>' + (ro ? '' : `<div class="row"><button class="btn ghost" data-act="hint">💡 Hint (−1 🪙)</button></div>`);
-  } else if (z.t.pure && z.step === 1) {
-    h += `<p class="q">Step 2. Make a plan: how do you get x alone?</p><p class="line">${pe}</p><p class="tip">Do the opposite of what is done to x: + ↔ −, × ↔ ÷.</p><div class="choices">` +
+  } else if ((z.t.pure || z.t.eq) && z.step === 1) {
+    h += `<p class="q">Step ${z.t.eq ? 1 : 2}. Make a plan: how do you get x alone?</p><p class="line">${pe}</p><p class="tip">Do the opposite of what is done to x: + ↔ −, × ↔ ÷.</p><div class="choices">` +
       v.planOrder.map(i => `<button class="choice" data-plan="${i}" ${dis}>${esc(v.plan[i])}</button>`).join('') + '</div>' + (ro ? '' : `<div class="row"><button class="btn ghost" data-act="hint">💡 Hint (−1 🪙)</button></div>`);
   } else if (z.t.pure && z.step === 3) {
     h += `<p class="q">Step 4. Test it: which number is a solution?</p><p class="line">${pe}</p><p class="line">${esc(stepLine(z.steps[z.steps.length - 1]))}</p><p class="tip">Put the number in for x. Is the statement true?</p><div class="choices" style="grid-template-columns:repeat(3,1fr)">` +
@@ -1221,26 +1254,26 @@ function drawPz(z, p, ro) {
     h += `</div>` + (ro ? '' : `<div class="row"><button class="btn green" data-act="checkEq">Check my ${z.t.ineq ? 'inequality' : 'equation'}</button><button class="btn ghost" data-act="hint">💡 Hint (−1 🪙)</button></div>`);
   } else if (z.step === 2) {
     const s = z.steps[z.sub];
-    h += `<p class="q">Step 3. Solve it.</p><p class="line">${eqText(z.k, v)}</p>`;
+    h += `<p class="q">Step ${z.t.eq ? 2 : 3}. Solve it.</p><p class="line">${eqText(z.k, v)}</p>`;
     for (let i = 0; i < z.sub; i++) h += `<p class="line">${stepLine(z.steps[i])}</p>`;
     if (s.choice) h += `<p class="ins">${s.ins}</p><div class="choices">${s.opts.map((o, i) => `<button class="choice" data-sc="${i}" ${dis}>${o}</button>`).join('')}</div>` + (ro ? '' : `<div class="row"><button class="btn ghost" data-act="hint">💡 Hint (−1 🪙)</button></div>`);
     else h += `<p class="ins">${s.ins}</p><p class="line">${s.pre}${ro ? `<span class="slot" style="display:inline-block;border-style:solid">${esc(z.typed || '…')}</span>` : '<input class="ans" id="pin" autocomplete="off" inputmode="text" aria-label="Your answer">'}${s.post}</p>` +
       (ro ? '' : `<div class="row"><button class="btn green" data-act="solve">OK</button><button class="btn ghost" data-act="hint">💡 Hint (−1 🪙)</button></div>`);
   } else if (z.step === 3) {
     const c = checkOf(z.k, v, v.x);
-    h += `<p class="q">Step 4. ${z.t.ineq ? `Test a whole number: is x = ${F(v.x)} a solution?` : `Check back: put x = ${F(v.x)} into the equation.`}</p><p class="line">${eqText(z.k, v)}</p>
+    h += `<p class="q">Step ${z.t.eq ? 3 : 4}. ${z.t.ineq ? `Test a whole number: is x = ${F(v.x)} a solution?` : `Check back: put x = ${F(v.x)} into the equation.`}</p><p class="line">${eqText(z.k, v)}</p>
       <p class="line">${c.e} = ${ro ? `<span class="slot" style="display:inline-block;border-style:solid">${esc(z.typed || '…')}</span>` : '<input class="ans" id="pin" autocomplete="off" inputmode="text" aria-label="Value of the left side">'}</p><p class="tip">${c.rel ? `Is it ${c.rel} ${F(c.t)}?` : `Is it the same as ${F(c.t)}?`}</p>` +
       (ro ? '' : `<div class="row"><button class="btn green" data-act="check">OK</button><button class="btn ghost" data-act="hint">💡 Hint (−1 🪙)</button></div>`);
   } else if (z.step === 4) {
     h += `<p class="q">Step 5. Answer the question in a sentence.</p><div class="choices">` + z.answers.map((o, i) => `<button class="choice" data-ansopt="${i}" ${dis}>${esc(o.s)}</button>`).join('') + '</div>';
   } else {
     const perfect = z.mistakes === 0 && z.hints === 0, c = checkOf(z.k, v, v.x);
-    h += `<div class="sol"><p>x = ${esc(z.t.means[0])}</p><p>${eqText(z.k, v)}</p>${z.steps.map(s => `<p>${stepLine(s)}</p>`).join('')}${z.t.ineq ? `<p>Whole numbers only: x = ${F(v.x)}. Test: ${c.e} = ${F(c.val)} ${c.rel} ${F(c.t)} ✓</p>` : `<p>Check: ${c.e} = ${F(c.t)} ✓</p>`}<p><b>${esc(z.t.ans(v.x))}</b></p></div>
+    h += `<div class="sol">${z.t.eq ? '' : `<p>x = ${esc(z.t.means[0])}</p>`}<p>${eqText(z.k, v)}</p>${z.steps.map(s => `<p>${stepLine(s)}</p>`).join('')}${z.t.ineq ? `<p>Whole numbers only: x = ${F(v.x)}. Test: ${c.e} = ${F(c.val)} ${c.rel} ${F(c.t)} ✓</p>` : `<p>Check: ${c.e} = ${F(c.t)} ✓</p>`}<p><b>${esc(z.t.ans(v.x))}</b></p></div>
       <p class="reward">${z.coins ? `+${z.coins} coin${z.coins > 1 ? 's' : ''} 🪙${perfect ? ' and a flower 🌸 (perfect!)' : ''}` : 'No coins this time 😕'}</p>
       <p class="tip">${perfect ? 'No mistakes and no hints. Brilliant!' : z.coins ? `${z.mistakes} mistake${z.mistakes === 1 ? '' : 's'} and ${z.hints} hint${z.hints === 1 ? '' : 's'} cost you ${(z.chal ? 5 : 3) - Math.max(0, (z.chal ? 5 : 3) - z.mistakes - z.hints)} coin${(z.mistakes + z.hints) === 1 ? '' : 's'}. Read carefully before you tap!` : 'Too many guesses or hints. Slow down and think, then every coin is yours next time!'}</p>` + (ro ? '' : `<div class="row"><button class="btn green" data-act="collect">Collect and continue</button></div>`);
   }
   h += `<p class="fb ${z.cls || ''}" id="pfb">${esc(z.msg || '')}</p>`;
-  if (!ro && z.step >= 1 && z.step <= 4) h += `<div class="row backrow"><button class="btn ghost" data-act="back">← Previous step</button></div>`;
+  if (!ro && z.step >= (z.t.eq ? 2 : 1) && z.step <= 4) h += `<div class="row backrow"><button class="btn ghost" data-act="back">← Previous step</button></div>`;
   openModal(h);
   if (ro) return;
   const pin = $('#pin');
@@ -1310,7 +1343,7 @@ mbox.addEventListener('click', e => {
   }
   if (act === 'hint') {
     z.hints++;
-    const hints = z.t.pure ? { 0: '< means less than, > means greater than. ≤ and ≥ also include “equal to”.', 1: `What is done to x in ${v.lhs}? Undo it with the opposite operation.`, 2: z.steps[z.sub] && z.steps[z.sub].hint, 3: `Put each number in for x: ${checkOf(z.k, v, v.tests[0].n).e} = ? Is it ${v.rel} ${F(v.c)}?`, 4: `x ${v.fr} ${F(v.B)}: ${v.fr === '<' || v.fr === '>' ? 'open circle ○' : 'closed circle ●'} at ${F(v.B)}, arrow to the ${v.fr === '<' || v.fr === '≤' ? 'left (smaller numbers)' : 'right (bigger numbers)'}.` } : { 1: z.t.ineq ? 'The number next to “each”, “per” or “every” goes in front of x. Sign words: at most / no more than → ≤, at least → ≥, more than → >.' : 'The number next to “each”, “per” or “every” (or “times”) goes in front of x. The total goes after the = sign.', 2: z.steps[z.sub] && z.steps[z.sub].hint, 3: 'Multiply or divide first, then add or subtract.' };
+    const hints = z.t.eq ? { 1: `What is done to x in ${v.lhs}? Undo it with the opposite operation.`, 2: z.steps[z.sub] && z.steps[z.sub].hint, 3: 'Put the number in place of x, then calculate.' } : z.t.pure ? { 0: '< means less than, > means greater than. ≤ and ≥ also include “equal to”.', 1: `What is done to x in ${v.lhs}? Undo it with the opposite operation.`, 2: z.steps[z.sub] && z.steps[z.sub].hint, 3: `Put each number in for x: ${checkOf(z.k, v, v.tests[0].n).e} = ? Is it ${v.rel} ${F(v.c)}?`, 4: `x ${v.fr} ${F(v.B)}: ${v.fr === '<' || v.fr === '>' ? 'open circle ○' : 'closed circle ●'} at ${F(v.B)}, arrow to the ${v.fr === '<' || v.fr === '≤' ? 'left (smaller numbers)' : 'right (bigger numbers)'}.` } : { 1: z.t.ineq ? 'The number next to “each”, “per” or “every” goes in front of x. Sign words: at most / no more than → ≤, at least → ≥, more than → >.' : 'The number next to “each”, “per” or “every” (or “times”) goes in front of x. The total goes after the = sign.', 2: z.steps[z.sub] && z.steps[z.sub].hint, 3: 'Multiply or divide first, then add or subtract.' };
     z.msg = '💡 ' + hints[z.step] + ' (−1 coin)'; z.cls = ''; const pot = $('#pot'); if (pot) pot.innerHTML = potHTML(z); const fb = $('#pfb'); fb.textContent = z.msg; fb.className = 'fb'; pushSnap(); return;
   }
   if (act === 'solve') {
@@ -1324,7 +1357,8 @@ mbox.addEventListener('click', e => {
   if (act === 'check') {
     const c = checkOf(z.k, v, v.x), val = num($('#pin').value);
     if (Number.isNaN(val)) return $('#pin').focus();
-    if (val !== rd(c.val)) return pzMiss('Recalculate the left side carefully: multiply first, then add or subtract.', $('#pin'));
+    if (val !== rd(c.val)) return pzMiss(z.t.eq ? 'Recalculate the left side carefully. Watch the signs.' : 'Recalculate the left side carefully: multiply first, then add or subtract.', $('#pin'));
+    if (z.t.eq) { z.typed = ''; z.coins = previewCoins(G.players[G.view.pi], z); z.step = 5; return redraw(`${F(c.val)} = ${F(c.t)} ✓ It works!`, 'good'); }
     z.step = 4; z.typed = ''; return redraw(c.rel ? `${F(c.val)} ${c.rel} ${F(c.t)} ✓ So x = ${F(v.x)} works!` : `${F(c.val)} = ${F(c.t)} ✓ It works!`, 'good');
   }
   if (b.dataset.ansopt !== undefined) {
@@ -1492,19 +1526,19 @@ async function botProblem(p, pi, chal) {
     if (hum.length) await waitFor('botOk', 120000); else await wait(1200);
     G.view = null; sync(); return;
   }
-  const all = [`x = ${q.t.means[0]}`, eqText(q.k, v)];
+  const all = q.t.eq ? [eqText(q.k, v)] : [`x = ${q.t.means[0]}`, eqText(q.k, v)];
   let ansX = v.x, bad = -1;
   const s1 = q.steps[0];
   if (q.t.ineq) {
     q.steps.forEach(s => all.push(stepLine(s)));
     if (wrong) { ansX = v.x + (q.t.dir === 'most' ? 1 : -1); bad = all.length; }
   } else if (wrong) {
-    const r1 = s1.ans + pick([-2, -1, 1, 2]);
-    all.push(`${s1.pre}${F(r1)}${s1.post}`); bad = 2;
-    ansX = q.k === 'split' ? r1 * v.n : q.k === 'left' ? rd(r1 / -v.a) : ['combine', 'together', 'rect'].includes(q.k) ? rd((v.T ?? v.P) / r1) : rd(r1 / v.a);
-    all.push(`x = ${F(ansX)}`);
+    const r1 = s1.ans + (q.t.one && q.k.endsWith('div') ? pick([-1, 1]) * v.a : pick([-2, -1, 1, 2]));
+    all.push(`${s1.pre}${F(r1)}${s1.post}`); bad = all.length - 1;
+    ansX = q.t.one ? r1 : q.k === 'split' ? r1 * v.n : q.k === 'left' ? rd(r1 / -v.a) : ['combine', 'together', 'rect'].includes(q.k) ? rd((v.T ?? v.P) / r1) : rd(r1 / v.a);
+    if (!q.t.one) all.push(`x = ${F(ansX)}`);
   } else q.steps.forEach(s => all.push(`${s.pre}${F(s.ans)}${s.post}`));
-  all.push(q.t.ans(F(ansX)));
+  if (!q.t.eq) all.push(q.t.ans(F(ansX)));
   const story = q.text.replace(/\[(\w+)\]/g, (m, k2) => F(v[k2]));
   G.view = { k: 'bot', pi, chal, story, lines: [], stage: 'solving', judged: {}, wrong, bad };
   sync(); await wait(1000);
