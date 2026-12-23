@@ -12,9 +12,12 @@
    PICTURE: the board itself, framed in wood, with a little garden scene and a 3D die at its centre
    COLOUR and TYPE: meadow greens, cream paper, sunflower yellow, berry pink, sky blue; Fredoka for titles, Nunito for text
    LAYOUT: board left, player cards right; everything stacks on phones; problems open as a paper card */
-:root{color-scheme:light dark;
-  --bg:light-dark(#eef6e2,#131c15);--bg2:light-dark(#e2f0d3,#18241a);--ink:light-dark(#2d3b2b,#eef4ea);--soft:light-dark(#66755f,#a9baa4);
-  --card:light-dark(#fffdf6,#1d2a1f);--paper:light-dark(#fffaf0,#232f22);--line:light-dark(#e6e0cc,#33452f);
+/* Older browsers (Chrome before 123, Safari before 17.5) have no light-dark(): they get the light colours, newer ones both */
+:root{color-scheme:light;--ld1:#eef6e2;--ld2:#e2f0d3;--ld3:#2d3b2b;--ld4:#66755f;--ld5:#fffdf6;--ld6:#fffaf0;--ld7:#e6e0cc;--ld8:rgba(63,154,90,.10);--ld9:#f4f9ea;--ld10:#e6f6e4;--ld11:#fff1c8;--ld12:#dff3e3;--ld13:#ffb3c0;--ld14:#d9ecff;--ld15:#9cc7f2;--ld16:#fff1d6;--ld17:#eaf7ec;--ld18:#fde8e7;--ld19:#e4f0ff;--ld20:#eaf3ff;--ld21:#eef8ee;--ld22:#cfe8d3;--ld23:#fff3c4;--ld24:#7a5500;}
+@supports (color:light-dark(red,blue)){:root{color-scheme:light dark;--ld1:light-dark(#eef6e2,#131c15);--ld2:light-dark(#e2f0d3,#18241a);--ld3:light-dark(#2d3b2b,#eef4ea);--ld4:light-dark(#66755f,#a9baa4);--ld5:light-dark(#fffdf6,#1d2a1f);--ld6:light-dark(#fffaf0,#232f22);--ld7:light-dark(#e6e0cc,#33452f);--ld8:light-dark(rgba(63,154,90,.10),rgba(63,154,90,.06));--ld9:light-dark(#f4f9ea,#131c15);--ld10:light-dark(#e6f6e4,#22402a);--ld11:light-dark(#fff1c8,#3b3417);--ld12:light-dark(#dff3e3,#244a30);--ld13:light-dark(#ffb3c0,#7a3b47);--ld14:light-dark(#d9ecff,#23405e);--ld15:light-dark(#9cc7f2,#3b6a99);--ld16:light-dark(#fff1d6,#4a3a1c);--ld17:light-dark(#eaf7ec,#22402a);--ld18:light-dark(#fde8e7,#4a2524);--ld19:light-dark(#e4f0ff,#22344f);--ld20:light-dark(#eaf3ff,#1f3048);--ld21:light-dark(#eef8ee,#22382a);--ld22:light-dark(#cfe8d3,#2f5038);--ld23:light-dark(#fff3c4,#3b3417);--ld24:light-dark(#7a5500,#ffd76a);}}
+:root{
+  --bg:var(--ld1);--bg2:var(--ld2);--ink:var(--ld3);--soft:var(--ld4);
+  --card:var(--ld5);--paper:var(--ld6);--line:var(--ld7);
   --green:#3f9a5a;--green-d:#2b7343;--sun:#ffc93c;--sun-d:#d99a00;--pink:#e85d75;--sky:#3d8bd9;--orange:#f0a63a;--wood:#c08a55;--wood-d:#8f5f33;
   --ok:#2f9e5b;--bad:#d9534f;--r:22px;--shadow:0 10px 30px -12px rgba(45,70,40,.35)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
@@ -23,8 +26,8 @@ html{scroll-padding-top:72px;background:var(--bg2)}
 body{min-height:100vh}
 body{margin:0;color:var(--ink);font:17px/1.5 Nunito,Verdana,sans-serif;overflow-x:clip;
   background-attachment:fixed;background:
-    radial-gradient(light-dark(rgba(63,154,90,.10),rgba(63,154,90,.06)) 1.5px,transparent 1.6px) 0 0/22px 22px,
-    linear-gradient(180deg,light-dark(#f4f9ea,#131c15),var(--bg2))}
+    radial-gradient(var(--ld8) 1.5px,transparent 1.6px) 0 0/22px 22px,
+    linear-gradient(180deg,var(--ld9),var(--bg2))}
 h1,h2,h3,.f{font-family:Fredoka,Verdana,sans-serif;margin:0;line-height:1.08;font-weight:600}
 button,input,select{font:inherit;color:inherit}
 button{cursor:pointer}
@@ -38,7 +41,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 .btn:disabled{opacity:.45;cursor:default;transform:none}
 .btn.green{background:linear-gradient(180deg,#52b06c,var(--green));color:#fff;box-shadow:0 5px 0 var(--green-d),0 8px 16px -6px rgba(30,90,50,.5)}
 .btn.green:active{box-shadow:0 2px 0 var(--green-d)}
-.btn.ghost{background:var(--card);border:2px solid var(--line);box-shadow:0 4px 0 var(--line)}
+.btn.ghost{background:var(--card);color:var(--ink);border:2px solid var(--line);box-shadow:0 4px 0 var(--line)}
 
 /* header */
 .top{position:relative;display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:12px max(3vw,16px) 22px;background:linear-gradient(180deg,#4aa866,#3a9254);color:#fff}
@@ -67,7 +70,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 .prow.off{opacity:.45}
 .opts{display:flex;gap:12px;flex-wrap:wrap}
 .opt{border:2px solid var(--line);background:var(--paper);border-radius:16px;padding:12px 18px;min-height:52px;font-weight:800;text-align:left;box-shadow:0 3px 0 var(--line)}
-.opt[aria-pressed=true]{border-color:var(--green);background:light-dark(#e6f6e4,#22402a);box-shadow:0 3px 0 var(--green)}
+.opt[aria-pressed=true]{border-color:var(--green);background:var(--ld10);box-shadow:0 3px 0 var(--green)}
 .opt small{display:block;font-weight:600;color:var(--soft)}
 .rules{color:var(--soft);font-weight:600}
 .rules b{color:var(--ink)}
@@ -75,9 +78,9 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 .legend span{display:inline-flex;align-items:center;gap:6px;border-radius:99px;padding:5px 12px;font-weight:800;font-size:14px;background:var(--paper);border:1px solid var(--line)}
 .modes{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:14px}
 .mode{border:2px solid var(--line);background:var(--paper);border-radius:20px;padding:18px;text-align:left;font-weight:800;min-height:96px;box-shadow:0 4px 0 var(--line);font-size:18px}
-.mode span{display:grid;place-items:center;width:48px;height:48px;border-radius:14px;background:light-dark(#fff1c8,#3b3417);font-size:26px;margin-bottom:8px}
+.mode span{display:grid;place-items:center;width:48px;height:48px;border-radius:14px;background:var(--ld11);font-size:26px;margin-bottom:8px}
 .mode small{display:block;font-weight:600;color:var(--soft);font-size:15px}
-.mode[aria-pressed=true]{border-color:var(--green);background:light-dark(#e6f6e4,#22402a);box-shadow:0 4px 0 var(--green)}
+.mode[aria-pressed=true]{border-color:var(--green);background:var(--ld10);box-shadow:0 4px 0 var(--green)}
 .code{font-family:Fredoka,Verdana,sans-serif;font-size:clamp(44px,8vw,70px);letter-spacing:.14em;color:var(--green);margin:6px 0;background:var(--paper);border:3px dashed var(--green);border-radius:20px;display:inline-block;padding:4px 22px}
 .guest{display:inline-flex;align-items:center;gap:6px;background:var(--paper);border:2px solid var(--line);border-radius:99px;padding:5px 14px;margin:4px;font-weight:800}
 .field{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:8px 0}
@@ -128,8 +131,8 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 /* player cards */
 .side{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:16px}
 .pcard{position:relative;background:var(--card);border-radius:22px;padding:0 0 12px;box-shadow:var(--shadow);overflow:hidden;border:2px solid transparent;transition:transform .2s}
-.pcard.now{border-color:var(--pc);transform:translateY(-3px);box-shadow:0 0 0 5px color-mix(in srgb,var(--pc) 22%,transparent),var(--shadow)}
-.pcard .ph{display:flex;align-items:center;gap:10px;padding:10px 12px;background:color-mix(in srgb,var(--pc) 16%,var(--card))}
+.pcard.now{border-color:var(--pc);transform:translateY(-3px);box-shadow:0 0 0 5px var(--line),var(--shadow)}
+.pcard .ph{display:flex;align-items:center;gap:10px;padding:10px 12px;background:var(--paper)}
 .pcard h3{font-size:20px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .pcard .who{font-family:Nunito,Verdana,sans-serif;font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.05em;padding:2px 8px;border-radius:99px;background:var(--card);color:var(--soft)}
 .pcard .who.off{color:#fff;background:var(--bad)}
@@ -144,7 +147,12 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 .sbar{flex:1;min-width:70px;height:12px;border-radius:8px;background:var(--line);overflow:hidden;display:inline-block}.sbar i{display:block;height:100%;background:linear-gradient(90deg,#ffd23c,#f0a63a);border-radius:8px;transition:width .5s}
 .stars{font-weight:800;color:#c27c00}
 .goal i{width:14px;height:14px;border-radius:50%;background:var(--line)}
-.goal i.on{background:var(--pc);box-shadow:0 0 0 2px color-mix(in srgb,var(--pc) 30%,transparent)}
+.goal i.on{background:var(--pc)}
+@supports (color:color-mix(in srgb,red,blue)){
+  .pcard.now{box-shadow:0 0 0 5px color-mix(in srgb,var(--pc) 22%,transparent),var(--shadow)}
+  .pcard .ph{background:color-mix(in srgb,var(--pc) 16%,var(--card))}
+  .goal i.on{box-shadow:0 0 0 2px color-mix(in srgb,var(--pc) 30%,transparent)}
+}
 
 /* modal */
 .modal{position:fixed;inset:0;z-index:30;background:rgba(24,40,26,.55);backdrop-filter:blur(3px);display:grid;place-items:center;padding:12px;overflow:auto}
@@ -158,10 +166,10 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 .dots span:first-child{margin-left:0}
 .dots span+span::before{content:"";position:absolute;left:-15px;top:50%;width:14px;height:2px;background:var(--line)}
 .dots span.on{background:var(--green);border-color:var(--green);color:#fff}
-.dots span.done{background:light-dark(#dff3e3,#244a30);border-color:transparent;color:var(--ok)}
+.dots span.done{background:var(--ld12);border-color:transparent;color:var(--ok)}
 .story{font-size:clamp(18px,2.4vw,21px);line-height:1.8;border-radius:18px;padding:16px 20px 16px 26px;border:1px solid var(--line);position:relative;
-  background:var(--paper);box-shadow:inset 6px 0 0 light-dark(#ffb3c0,#7a3b47)}
-.clue{background:light-dark(#d9ecff,#23405e);color:inherit;border-radius:6px;padding:0 4px;font-weight:800;box-shadow:inset 0 -2px 0 light-dark(#9cc7f2,#3b6a99)}
+  background:var(--paper);box-shadow:inset 6px 0 0 var(--ld13)}
+.clue{background:var(--ld14);color:inherit;border-radius:6px;padding:0 4px;font-weight:800;box-shadow:inset 0 -2px 0 var(--ld15)}
 .num{border:0;background:linear-gradient(180deg,#ffd48a,var(--orange));color:#4a2c00;border-radius:12px;padding:0 10px;font-weight:700;font-family:Fredoka,Verdana,sans-serif;font-size:1em;min-height:36px;line-height:1.45;box-shadow:0 3px 0 #b97a1c;margin:0 2px}
 .num:not([disabled]):hover{transform:translateY(-2px)}
 .num.used{filter:saturate(.3);opacity:.6}
@@ -177,21 +185,21 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 .eqb .t{padding-top:6px}
 .slotw{display:flex;flex-direction:column;align-items:center;gap:4px}
 .slot{min-width:78px;min-height:54px;border:3px dashed var(--orange);border-radius:14px;background:var(--card);font-family:Fredoka,Verdana,sans-serif;font-size:inherit;padding:0 12px}
-.slot.sel{border-style:solid;background:light-dark(#fff1d6,#4a3a1c);box-shadow:0 0 0 5px rgba(240,166,58,.3)}
-.slot.full{border-style:solid;border-color:var(--green);background:light-dark(#eaf7ec,#22402a)}
-.slot.wrong{border-color:var(--bad);background:light-dark(#fde8e7,#4a2524)}
+.slot.sel{border-style:solid;background:var(--ld16);box-shadow:0 0 0 5px rgba(240,166,58,.3)}
+.slot.full{border-style:solid;border-color:var(--green);background:var(--ld17)}
+.slot.wrong{border-color:var(--bad);background:var(--ld18)}
 .slotw small{font-family:Nunito,Verdana,sans-serif;font-size:12px;font-weight:800;color:var(--soft);max-width:112px;text-align:center;line-height:1.2}
-.opb{min-width:54px;min-height:54px;border-radius:14px;border:3px solid var(--sky);background:light-dark(#e4f0ff,#22344f);font-family:Fredoka,Verdana,sans-serif;font-size:inherit}
+.opb{min-width:54px;min-height:54px;border-radius:14px;border:3px solid var(--sky);background:var(--ld19);font-family:Fredoka,Verdana,sans-serif;font-size:inherit}
 .line{font-family:Fredoka,Verdana,sans-serif;font-size:clamp(22px,3.2vw,28px);margin:6px 0}
-.ins{font-weight:800;color:var(--sky);margin:10px 0 4px;background:light-dark(#eaf3ff,#1f3048);border-radius:12px;padding:6px 12px;display:inline-block}
+.ins{font-weight:800;color:var(--sky);margin:10px 0 4px;background:var(--ld20);border-radius:12px;padding:6px 12px;display:inline-block}
 .ans{font:600 clamp(20px,3vw,26px) Fredoka,Verdana,sans-serif;width:4.6em;padding:2px 12px;border:3px solid var(--orange);border-radius:12px;background:var(--card)}
 .fb{min-height:26px;font-weight:800;margin-top:12px}
 .fb.bad{color:var(--bad)}.fb.good{color:var(--ok)}
 .row{display:flex;gap:12px;flex-wrap:wrap;align-items:center;margin-top:14px}
-.sol{background:light-dark(#eef8ee,#22382a);border-radius:18px;padding:14px 18px;margin-top:12px;border:1px solid light-dark(#cfe8d3,#2f5038)}
+.sol{background:var(--ld21);border-radius:18px;padding:14px 18px;margin-top:12px;border:1px solid var(--ld22)}
 .sol p{margin:3px 0;font-family:Fredoka,Verdana,sans-serif;font-size:20px}
 .sol .wrongline{color:var(--bad);text-decoration:underline wavy}
-.reward{font-family:Fredoka,Verdana,sans-serif;font-size:28px;margin:14px 0 4px;display:inline-block;background:light-dark(#fff3c4,#3b3417);border-radius:16px;padding:6px 16px}
+.reward{font-family:Fredoka,Verdana,sans-serif;font-size:28px;margin:14px 0 4px;display:inline-block;background:var(--ld23);border-radius:16px;padding:6px 16px}
 .card{width:min(340px,100%);margin:10px auto;border-radius:24px;padding:28px 24px;text-align:center;background:linear-gradient(160deg,#e6f0ff,#c9dcff);color:#1d2f4f;animation:flip .6s ease-out;box-shadow:0 12px 24px -10px rgba(30,60,120,.5);border:3px solid #fff}
 .card b{display:block;font-family:Fredoka,Verdana,sans-serif;font-size:30px;margin-bottom:8px}
 @keyframes flip{from{transform:rotateY(90deg)}}
@@ -220,11 +228,11 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 .dots+.mini{margin-left:8px}
 .backrow{margin-top:6px}
 .backrow .btn{min-height:40px;padding:6px 14px;font-size:15px}
-.pot{display:inline-flex;align-items:center;gap:6px;background:light-dark(#fff3c4,#3b3417);border-radius:99px;padding:3px 12px 3px 8px;font-weight:800;font-size:13px}
+.pot{display:inline-flex;align-items:center;gap:6px;background:var(--ld23);border-radius:99px;padding:3px 12px 3px 8px;font-weight:800;font-size:13px}
 .potc i{font-style:normal;font-size:17px;transition:filter .3s,opacity .3s}
 .potc i.lost{filter:grayscale(1);opacity:.3}
 .pot.hit{animation:shake .4s}
-.potl{color:light-dark(#7a5500,#ffd76a)}
+.potl{color:var(--ld24)}
 @media(max-width:940px){.game{grid-template-columns:minmax(0,1fr)}.board{max-width:640px;margin:0 auto;width:100%}}
 @media(max-width:600px){.hero{grid-template-columns:minmax(0,1fr)}.hero svg{max-height:170px}.prow{grid-template-columns:auto 52px minmax(0,1fr)}.prow select{grid-column:2/4}
   .tile .lb{display:none}.logbox{display:none}.board{padding:9px;gap:5px;border-width:8px}.tray{width:84px}.dwrap{width:56px;height:56px}
@@ -764,7 +772,7 @@ const DECOR = [
   { id: 'sleigh', s: 8, n: 'Santa’s sleigh', ic: '🛷', c: 8, d: 'Santa and his reindeer fly over your house!', xm: 1 }];
 const xLocked = (p, d) => d.xm && !p.decor.includes('xmas');
 const canPay = (p, d) => d.fc ? p.flowers >= d.fc : p.coins >= d.c;
-const priceOf = d => d.fc ? `🌸 ${d.fc}` : `🪙 ${d.c}`;
+const priceOf = d => d.fc ? `🌸 ${d.fc}` : `💰 ${d.c}`;
 const BELLA = { give: 3, get: 2 };
 const SETS = [{ n: 'Christmas set', ic: '🎄', ids: ['xmas', 'xtree', 'snowman', 'gifts', 'canes', 'sleigh'], b: 4 }, { n: 'Garden set', ic: '🌳', ids: ['flowers', 'tree', 'pond', 'swing'], b: 2 }];
 const GOALS = { 3: 10, 4: 15, 6: 24 };
@@ -1104,7 +1112,7 @@ function houseSVG(p, extra, big) {
 function pcardHTML(p, i, now) {
   return `<div class="pcard${now ? ' now' : ''}" style="--pc:${p.color}"><div class="ph"><span class="tok" style="background:${p.color};width:38px;height:38px;font-size:21px;margin:0">${esc(p.av)}</span>
     <h3>${esc(p.name)}${p.bot ? ' <span class="who">computer</span>' : ''}${p.offline ? ' <span class="who off">offline</span>' : ''}</h3>${now && !G.over ? `<span class="turnflag">${G.final ? '🏁 last turn' : 'their turn'}</span>` : ''}</div>
-    <div class="stats"><span title="coins">🪙 ${p.coins}</span><span title="flowers">🌸 ${p.flowers}</span>${p.lucky ? '<span title="Next problem pays double">🍀 ×2</span>' : ''}</div>
+    <div class="stats"><span title="coins">💰 ${p.coins}</span><span title="flowers">🌸 ${p.flowers}</span>${p.lucky ? '<span title="Next problem pays double">🍀 ×2</span>' : ''}</div>
     <button class="housebtn" data-house="${i}" aria-label="Look at ${esc(p.name)}’s house">${houseSVG(p)}</button>
     <div class="prog"><span class="sbar"><i style="width:${Math.min(100, starsOf(p) / goalOf() * 100)}%"></i></span>⭐ ${Math.min(starsOf(p), goalOf())} / ${goalOf()}${setsOf(p).map(t => ' ' + t.ic).join('')}</div></div>`;
 }
@@ -1215,7 +1223,7 @@ function storyHTML(z, clickable) {
 const coinsFor = (chal, mistakes, hints) => { const base = chal ? 5 : 3, c = Math.max(0, base - mistakes - hints); return mistakes === 0 && hints === 0 ? c + 1 : c; };
 function previewCoins(p, z) { const c = coinsFor(z.chal, z.mistakes, z.hints); return p.lucky ? c * 2 : c; }
 function potHTML(z) { const base = z.chal ? 5 : 3, left = Math.max(0, base - z.mistakes - z.hints);
-  return `<span class="potc">${Array.from({ length: base }, (_, i) => `<i class="${i < left ? '' : 'lost'}">🪙</i>`).join('')}</span><span class="potl">${left ? left + ' coin' + (left > 1 ? 's' : '') + ' to win' : 'no coins left'}</span>`; }
+  return `<span class="potc">${Array.from({ length: base }, (_, i) => `<i class="${i < left ? '' : 'lost'}">💰</i>`).join('')}</span><span class="potl">${left ? left + ' coin' + (left > 1 ? 's' : '') + ' to win' : 'no coins left'}</span>`; }
 function drawPz(z, p, ro) {
   const v = z.v, dis = ro ? 'disabled' : '';
   let h = headHTML(p, z.chal, `<span class="pot" id="pot" title="Each mistake or hint costs 1 coin">${potHTML(z)}</span><div class="dots">${(z.t.pure ? PSTEPS : z.t.eq ? ESTEPS : STEPS).map((s, i) => `<span class="${i + (z.t.eq ? 1 : 0) === z.step ? 'on' : i + (z.t.eq ? 1 : 0) < z.step ? 'done' : ''}">${i + 1}. ${s}</span>`).join('')}</div>`);
@@ -1224,20 +1232,20 @@ function drawPz(z, p, ro) {
   const pe = z.t.pure || z.t.eq ? esc(eqText(z.k, v)) : '';
   if (z.t.pure && z.step === 0) {
     h += `<p class="q">Step 1. Read it aloud. What does the sign mean?</p><p class="tip">&lt; less than · &gt; greater than · the little line under the sign means “or equal to”.</p><div class="choices">` +
-      z.means.map((o, i) => `<button class="choice" data-mean="${i}" ${dis}>${esc(v.lhs)} <u>${esc(o.m)}</u> ${F(v.c)}</button>`).join('') + '</div>' + (ro ? '' : `<div class="row"><button class="btn ghost" data-act="hint">💡 Hint (−1 🪙)</button></div>`);
+      z.means.map((o, i) => `<button class="choice" data-mean="${i}" ${dis}>${esc(v.lhs)} <u>${esc(o.m)}</u> ${F(v.c)}</button>`).join('') + '</div>' + (ro ? '' : `<div class="row"><button class="btn ghost" data-act="hint">💡 Hint (−1 💰)</button></div>`);
   } else if ((z.t.pure || z.t.eq) && z.step === 1) {
     h += `<p class="q">Step ${z.t.eq ? 1 : 2}. Make a plan: how do you get x alone?</p><p class="line">${pe}</p><p class="tip">Do the opposite of what is done to x: + ↔ −, × ↔ ÷.</p><div class="choices">` +
-      v.planOrder.map(i => `<button class="choice" data-plan="${i}" ${dis}>${esc(v.plan[i])}</button>`).join('') + '</div>' + (ro ? '' : `<div class="row"><button class="btn ghost" data-act="hint">💡 Hint (−1 🪙)</button></div>`);
+      v.planOrder.map(i => `<button class="choice" data-plan="${i}" ${dis}>${esc(v.plan[i])}</button>`).join('') + '</div>' + (ro ? '' : `<div class="row"><button class="btn ghost" data-act="hint">💡 Hint (−1 💰)</button></div>`);
   } else if (z.t.pure && z.step === 3) {
     h += `<p class="q">Step 4. Test it: which number is a solution?</p><p class="line">${pe}</p><p class="line">${esc(stepLine(z.steps[z.steps.length - 1]))}</p><p class="tip">Put the number in for x. Is the statement true?</p><div class="choices" style="grid-template-columns:repeat(3,1fr)">` +
-      v.tests.map((o, i) => `<button class="choice" style="text-align:center;font-size:22px" data-test="${i}" ${dis}>x = ${F(o.n)}</button>`).join('') + '</div>' + (ro ? '' : `<div class="row"><button class="btn ghost" data-act="hint">💡 Hint (−1 🪙)</button></div>`);
+      v.tests.map((o, i) => `<button class="choice" style="text-align:center;font-size:22px" data-test="${i}" ${dis}>x = ${F(o.n)}</button>`).join('') + '</div>' + (ro ? '' : `<div class="row"><button class="btn ghost" data-act="hint">💡 Hint (−1 💰)</button></div>`);
   } else if (z.t.pure && z.step === 4) {
     h += `<p class="q">Step 5. Which number line shows x ${v.fr} ${F(v.B)}?</p><p class="tip">○ open circle for &lt; and &gt; · ● closed circle for ≤ and ≥ · the arrow points to the numbers that work.</p><div class="choices">` +
-      z.answers.map((o, i) => `<button class="choice" data-ansopt="${i}" ${dis}>${nlSVG(v.B, o.g)}</button>`).join('') + '</div>' + (ro ? '' : `<div class="row"><button class="btn ghost" data-act="hint">💡 Hint (−1 🪙)</button></div>`);
+      z.answers.map((o, i) => `<button class="choice" data-ansopt="${i}" ${dis}>${nlSVG(v.B, o.g)}</button>`).join('') + '</div>' + (ro ? '' : `<div class="row"><button class="btn ghost" data-act="hint">💡 Hint (−1 💰)</button></div>`);
   } else if (z.t.pure && z.step === 5) {
     const perfect = z.mistakes === 0 && z.hints === 0, c = checkOf(z.k, v, v.x);
     h += `<div class="sol"><p>${pe}</p>${z.steps.map(s => `<p>${esc(stepLine(s))}</p>`).join('')}<p>Test: x = ${F(v.x)} → ${esc(c.e)} = ${F(c.val)} ${c.rel} ${F(c.t)} ✓</p><p><b>x ${v.fr} ${F(v.B)}</b></p>${nlSVG(v.B, v.fr)}</div>
-      <p class="reward">${z.coins ? `+${z.coins} coin${z.coins > 1 ? 's' : ''} 🪙${perfect ? ' and a flower 🌸 (perfect!)' : ''}` : 'No coins this time 😕'}</p>
+      <p class="reward">${z.coins ? `+${z.coins} coin${z.coins > 1 ? 's' : ''} 💰${perfect ? ' and a flower 🌸 (perfect!)' : ''}` : 'No coins this time 😕'}</p>
       <p class="tip">${perfect ? 'No mistakes and no hints. Brilliant!' : z.coins ? 'Mistakes and hints cost coins. Read carefully before you tap!' : 'Too many guesses or hints. Slow down and think, then every coin is yours next time!'}</p>` + (ro ? '' : `<div class="row"><button class="btn green" data-act="collect">Collect and continue</button></div>`);
   } else if (z.step === 0) {
     h += `<p class="q">Step 1. Read carefully. What does x stand for?</p><p class="tip">Tip: x is always the thing the question asks for. Look at the last sentence.</p><div class="choices">` +
@@ -1251,25 +1259,25 @@ function drawPz(z, p, ro) {
       else if (z.chal) h += `<button class="opb" data-op="${part.op}" ${dis}>${z.op[part.op] || '?'}</button>`;
       else h += `<span class="t">${part.op}</span>`;
     });
-    h += `</div>` + (ro ? '' : `<div class="row"><button class="btn green" data-act="checkEq">Check my ${z.t.ineq ? 'inequality' : 'equation'}</button><button class="btn ghost" data-act="hint">💡 Hint (−1 🪙)</button></div>`);
+    h += `</div>` + (ro ? '' : `<div class="row"><button class="btn green" data-act="checkEq">Check my ${z.t.ineq ? 'inequality' : 'equation'}</button><button class="btn ghost" data-act="hint">💡 Hint (−1 💰)</button></div>`);
   } else if (z.step === 2) {
     const s = z.steps[z.sub];
     h += `<p class="q">Step ${z.t.eq ? 2 : 3}. Solve it.</p><p class="line">${eqText(z.k, v)}</p>`;
     for (let i = 0; i < z.sub; i++) h += `<p class="line">${stepLine(z.steps[i])}</p>`;
-    if (s.choice) h += `<p class="ins">${s.ins}</p><div class="choices">${s.opts.map((o, i) => `<button class="choice" data-sc="${i}" ${dis}>${o}</button>`).join('')}</div>` + (ro ? '' : `<div class="row"><button class="btn ghost" data-act="hint">💡 Hint (−1 🪙)</button></div>`);
+    if (s.choice) h += `<p class="ins">${s.ins}</p><div class="choices">${s.opts.map((o, i) => `<button class="choice" data-sc="${i}" ${dis}>${o}</button>`).join('')}</div>` + (ro ? '' : `<div class="row"><button class="btn ghost" data-act="hint">💡 Hint (−1 💰)</button></div>`);
     else h += `<p class="ins">${s.ins}</p><p class="line">${s.pre}${ro ? `<span class="slot" style="display:inline-block;border-style:solid">${esc(z.typed || '…')}</span>` : '<input class="ans" id="pin" autocomplete="off" inputmode="text" aria-label="Your answer">'}${s.post}</p>` +
-      (ro ? '' : `<div class="row"><button class="btn green" data-act="solve">OK</button><button class="btn ghost" data-act="hint">💡 Hint (−1 🪙)</button></div>`);
+      (ro ? '' : `<div class="row"><button class="btn green" data-act="solve">OK</button><button class="btn ghost" data-act="hint">💡 Hint (−1 💰)</button></div>`);
   } else if (z.step === 3) {
     const c = checkOf(z.k, v, v.x);
     h += `<p class="q">Step ${z.t.eq ? 3 : 4}. ${z.t.ineq ? `Test a whole number: is x = ${F(v.x)} a solution?` : `Check back: put x = ${F(v.x)} into the equation.`}</p><p class="line">${eqText(z.k, v)}</p>
       <p class="line">${c.e} = ${ro ? `<span class="slot" style="display:inline-block;border-style:solid">${esc(z.typed || '…')}</span>` : '<input class="ans" id="pin" autocomplete="off" inputmode="text" aria-label="Value of the left side">'}</p><p class="tip">${c.rel ? `Is it ${c.rel} ${F(c.t)}?` : `Is it the same as ${F(c.t)}?`}</p>` +
-      (ro ? '' : `<div class="row"><button class="btn green" data-act="check">OK</button><button class="btn ghost" data-act="hint">💡 Hint (−1 🪙)</button></div>`);
+      (ro ? '' : `<div class="row"><button class="btn green" data-act="check">OK</button><button class="btn ghost" data-act="hint">💡 Hint (−1 💰)</button></div>`);
   } else if (z.step === 4) {
     h += `<p class="q">Step 5. Answer the question in a sentence.</p><div class="choices">` + z.answers.map((o, i) => `<button class="choice" data-ansopt="${i}" ${dis}>${esc(o.s)}</button>`).join('') + '</div>';
   } else {
     const perfect = z.mistakes === 0 && z.hints === 0, c = checkOf(z.k, v, v.x);
     h += `<div class="sol">${z.t.eq ? '' : `<p>x = ${esc(z.t.means[0])}</p>`}<p>${eqText(z.k, v)}</p>${z.steps.map(s => `<p>${stepLine(s)}</p>`).join('')}${z.t.ineq ? `<p>Whole numbers only: x = ${F(v.x)}. Test: ${c.e} = ${F(c.val)} ${c.rel} ${F(c.t)} ✓</p>` : `<p>Check: ${c.e} = ${F(c.t)} ✓</p>`}<p><b>${esc(z.t.ans(v.x))}</b></p></div>
-      <p class="reward">${z.coins ? `+${z.coins} coin${z.coins > 1 ? 's' : ''} 🪙${perfect ? ' and a flower 🌸 (perfect!)' : ''}` : 'No coins this time 😕'}</p>
+      <p class="reward">${z.coins ? `+${z.coins} coin${z.coins > 1 ? 's' : ''} 💰${perfect ? ' and a flower 🌸 (perfect!)' : ''}` : 'No coins this time 😕'}</p>
       <p class="tip">${perfect ? 'No mistakes and no hints. Brilliant!' : z.coins ? `${z.mistakes} mistake${z.mistakes === 1 ? '' : 's'} and ${z.hints} hint${z.hints === 1 ? '' : 's'} cost you ${(z.chal ? 5 : 3) - Math.max(0, (z.chal ? 5 : 3) - z.mistakes - z.hints)} coin${(z.mistakes + z.hints) === 1 ? '' : 's'}. Read carefully before you tap!` : 'Too many guesses or hints. Slow down and think, then every coin is yours next time!'}</p>` + (ro ? '' : `<div class="row"><button class="btn green" data-act="collect">Collect and continue</button></div>`);
   }
   h += `<p class="fb ${z.cls || ''}" id="pfb">${esc(z.msg || '')}</p>`;
@@ -1377,12 +1385,12 @@ function drawGift(v, p) {
 }
 function drawShop(v, p) {
   const me = mine(v.pi) && !p.bot;
-  openModal(`<div class="mhead"><h3 style="font-size:22px">🛒 Market · ${esc(p.av)} ${esc(p.name)}</h3><span class="badge">🪙 ${p.coins} coins</span></div>
+  openModal(`<div class="mhead"><h3 style="font-size:22px">🛒 Market · ${esc(p.av)} ${esc(p.name)}</h3><span class="badge">💰 ${p.coins} coins</span></div>
     <p class="tip">${me ? `Pick decorations for your house! When someone reaches ⭐ ${goalOf()}, the round is finished and the most stars wins. You have ⭐ ${starsOf(p)}. Fancier decorations give more stars for each coin, so sometimes it pays to save up! Full 🎄 Christmas set: +4 ⭐ bonus, full 🌳 Garden set (flower boxes, apple tree, pond, swing): +2 ⭐.` : `${esc(p.name)} is shopping…`}</p>
     <div class="shop">${DECOR.map(d => { const own = p.decor.includes(d.id), lock = xLocked(p, d); return `<div class="item${own ? ' own' : ''}${lock ? ' lockd' : ''}${d.id === 'xmas' || d.xm ? ' xm' : ''}"><div class="prev">${houseSVG(p, own ? null : d.id)}</div><b>${d.ic} ${d.n}</b><small>${d.d}</small><div class="price">${priceOf(d)} → <span class="stars">⭐ ${d.s}</span></div>
       ${own ? '<div style="font-weight:800;color:var(--ok)">✓ yours</div>' : lock ? '<div style="font-weight:800;color:#6b7d99;margin-top:6px">🔒 Buy ❄️ Christmas magic first</div>' : me ? `<button class="btn" style="margin-top:6px;min-height:40px;padding:6px 14px" data-buy="${d.id}" ${canPay(p, d) ? '' : 'disabled'}>${canPay(p, d) ? (d.fc ? 'Pick flowers' : 'Buy') : 'Need ' + (d.fc ? (d.fc - p.flowers) + ' more 🌸' : (d.c - p.coins) + ' more')}</button>` : ''}</div>`; }).join('')}</div>
-    <div class="card" style="display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-top:12px"><span style="font-size:40px">🐝</span><div style="flex:1;min-width:200px"><b>Bella the Bee buys flowers</b><span>She makes honey from them! Give her ${BELLA.give} 🌸 and get ${BELLA.get} 🪙. You have 🌸 ${p.flowers}.</span></div>
-      ${me ? `<button class="btn" style="min-height:40px;padding:6px 14px" data-buy="sell" ${p.flowers >= BELLA.give ? '' : 'disabled'}>${p.flowers >= BELLA.give ? `Sell ${BELLA.give} 🌸 for ${BELLA.get} 🪙` : 'Need ' + (BELLA.give - p.flowers) + ' more 🌸'}</button>` : ''}</div>
+    <div class="card" style="display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-top:12px"><span style="font-size:40px">🐝</span><div style="flex:1;min-width:200px"><b>Bella the Bee buys flowers</b><span>She makes honey from them! Give her ${BELLA.give} 🌸 and get ${BELLA.get} 💰. You have 🌸 ${p.flowers}.</span></div>
+      ${me ? `<button class="btn" style="min-height:40px;padding:6px 14px" data-buy="sell" ${p.flowers >= BELLA.give ? '' : 'disabled'}>${p.flowers >= BELLA.give ? `Sell ${BELLA.give} 🌸 for ${BELLA.get} 💰` : 'Need ' + (BELLA.give - p.flowers) + ' more 🌸'}</button>` : ''}</div>
     <p class="fb good">${esc(v.msg || '')}</p>${me ? '<div class="row"><button class="btn green" id="shopDone">Done shopping</button></div>' : ''}`);
   mbox.querySelectorAll('[data-buy]').forEach(b => b.onclick = () => { mbox.querySelectorAll('[data-buy]').forEach(x => x.disabled = true); send({ t: 'buy', id: b.dataset.buy }); });
   const d = $('#shopDone'); if (d) d.onclick = () => { d.disabled = true; send({ t: 'shopDone' }); retryLater(d, { t: 'shopDone' }); };
@@ -1402,7 +1410,7 @@ function drawBot(v, p) {
   }
   if (v.stage === 'result') {
     h += `<div class="sol"><p>Check back with x = ${esc(v.ansX)}: ${esc(v.check)}</p>${v.wrong ? `<p>Correct answer: <b>${esc(v.correct)}</b></p>` : ''}</div>`;
-    if (ME in v.judged) { const right = (v.judged[ME] === 'bad') === v.wrong; h += `<p class="fb ${right ? 'good' : 'bad'}">${right ? 'Sharp eyes! You get +1 coin 🪙' : v.wrong ? 'Oops, there WAS a mistake. Check back next time!' : 'Actually it was correct. Checking back shows it.'}</p>`; }
+    if (ME in v.judged) { const right = (v.judged[ME] === 'bad') === v.wrong; h += `<p class="fb ${right ? 'good' : 'bad'}">${right ? 'Sharp eyes! You get +1 coin 💰' : v.wrong ? 'Oops, there WAS a mistake. Check back next time!' : 'Actually it was correct. Checking back shows it.'}</p>`; }
     h += `<p class="reward">${v.wrong ? esc(p.name) + ' gets no coins this time.' : esc(p.name) + ' gets +' + v.coins + ' coins.'}</p>` + (iJudge ? '<div class="row"><button class="btn green" id="botOk">Continue</button></div>' : '');
   }
   openModal(h);
@@ -1592,7 +1600,7 @@ function gameOver() {
   $('#winSide').innerHTML = G.players.slice().sort((a, b) => starsOf(b) - starsOf(a) || b.coins - a.coins || b.flowers - a.flowers).map(p => pcardHTML(p, 0, tie ? G.tie.includes(G.players.indexOf(p)) : p === w)).join('');
   show('over');
   if (!matchMedia('(prefers-reduced-motion: reduce)').matches) for (let i = 0; i < 40; i++) {
-    const c = document.createElement('span'); c.className = 'confetti'; c.textContent = pick(['🌸', '🌼', '⭐', '🌷', '🪙']);
+    const c = document.createElement('span'); c.className = 'confetti'; c.textContent = pick(['🌸', '🌼', '⭐', '🌷', '💰']);
     c.style.left = R(0, 98) + 'vw'; c.style.animationDuration = R(25, 50) / 10 + 's'; c.style.animationDelay = R(0, 15) / 10 + 's';
     document.body.appendChild(c); setTimeout(() => c.remove(), 7000);
   }
