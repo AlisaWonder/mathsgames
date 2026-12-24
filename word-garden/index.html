@@ -563,7 +563,51 @@ const TPL = [
     dis: 'The game has [d] levels.', means: ['the number of red (and of blue) gems Mia collects', 'the points Mia needs', 'the points for one red gem'],
     lab: { a: 'points for red', b: 'points for blue', T: 'the least she needs' }, ans: v => `She must collect at least ${v} of each.`, bad: v => `She can collect at most ${v} of each.` }
   ,
+  /* ---- Cambridge Year 9 (IGCSE style): x on both sides, brackets, angles, perimeter ---- */
+  { k: 'cboth', gen: () => { const c = R(1, 3), a = c + R(2, 3); return { a, c, b: R(2, 6), x: R(3, 12) }; }, unit: 'miles',
+    s: 'Swift Taxis charge £[b] plus £[a] per mile. City Cabs charge £[f] plus £[c] per mile. For how many miles do both firms charge the same?',
+    dis: 'City Cabs have [d] cars.', means: ['the number of miles', 'the cost of the journey', 'the price of one mile'],
+    lab: { a: 'Swift per mile', b: 'Swift fixed charge', c: 'City per mile', f: 'City fixed charge' }, ans: v => `Both firms charge the same for ${v} miles.`, bad: v => `Both firms charge £${v}.`, wx: (v, r) => rd((v.f - v.b) / r) },
+  { k: 'cboth', gen: () => { const c = R(2, 5), a = c + R(2, 4); return { a, c, b: R(3, 15), x: R(3, 10) }; }, unit: 'weeks',
+    s: 'Ali has £[b] and saves £[a] a week. Ben has £[f] and saves £[c] a week. After how many weeks will they both have the same amount of money?',
+    dis: 'Ali is [d] years old.', means: ['the number of weeks', 'the money they each have at the end', 'the money Ali saves each week'],
+    lab: { a: 'Ali saves each week', b: 'Ali has now', c: 'Ben saves each week', f: 'Ben has now' }, ans: v => `After ${v} weeks they have the same amount.`, bad: v => `They each have £${v}.`, wx: (v, r) => rd((v.f - v.b) / r) },
+  { k: 'cboth', gen: () => { const c = R(8, 15), a = c + R(2, 5); return { a, c, b: R(5, 25), x: R(3, 12) }; }, unit: 'months',
+    s: 'Phone contract A costs £[b] to set up plus £[a] a month. Contract B costs £[f] to set up plus £[c] a month. After how many months will both contracts have cost the same?',
+    dis: 'Contract B gives [d] GB of data.', means: ['the number of months', 'the total cost of a contract', 'the monthly price of contract A'],
+    lab: { a: 'A each month', b: 'A set-up cost', c: 'B each month', f: 'B set-up cost' }, ans: v => `They cost the same after ${v} months.`, bad: v => `Each contract costs £${v}.`, wx: (v, r) => rd((v.f - v.b) / r) },
+  { k: 'cnum', gen: () => { const a = R(2, 4), c = a + R(2, 3), x = R(3, 9); return { a, c, x, b: R(1, Math.min(12, (c - a) * x - 1)) }; }, unit: '',
+    s: 'I think of a number. I multiply it by [a] and add [b]. I get the same answer if I multiply my number by [c] and subtract [f]. What is my number?',
+    dis: 'My friend thinks of [d].', means: ['the number I think of', 'the answer I get', 'the number I multiply by'],
+    lab: { a: 'first multiply by', b: 'then add', c: 'second multiply by', f: 'then subtract' }, ans: v => `My number is ${v}.`, bad: v => `The answer is ${v}.`, wx: (v, r) => rd((v.b + v.f) / r) },
+  { k: 'cbrk', gen: () => ({ n: R(3, 6), e: R(2, 4), x: R(5, 12) }), unit: 'pounds',
+    s: '[n] friends go to the cinema. Each friend buys a ticket and a £[e] drink. Altogether they pay £[T]. How much does one ticket cost?',
+    dis: 'The cinema has [d] screens.', means: ['the price of one ticket', 'the total they pay', 'the number of friends'],
+    lab: { n: 'number of friends', e: 'price of a drink', T: 'paid altogether' }, ans: v => `One ticket costs £${v}.`, bad: v => `They pay £${v} altogether.`, wx: (v, r) => rd(r - v.e) },
+  { k: 'cbrk', gen: () => ({ n: R(4, 9), e: R(2, 6), x: R(3, 10) }), unit: 'pencils',
+    s: 'A school buys [n] packs. Each pack has some pencils and [e] rubbers. There are [T] items altogether. How many pencils are in each pack?',
+    dis: 'One pack costs £[d].', means: ['the number of pencils in one pack', 'the number of items altogether', 'the number of packs'],
+    lab: { n: 'number of packs', e: 'rubbers in a pack', T: 'items altogether' }, ans: v => `There are ${v} pencils in each pack.`, bad: v => `There are ${v} items altogether.`, wx: (v, r) => rd(r - v.e) },
+  { k: 'cbrkm', gen: () => { const e = R(2, 6); return { n: R(3, 6), e, x: R(e + 4, 20) }; }, unit: 'pounds',
+    s: 'In a sale, every T-shirt is £[e] cheaper. Sara buys [n] T-shirts in the sale and pays £[T]. What was the price of one T-shirt before the sale?',
+    dis: 'The shop has [d] T-shirts left.', means: ['the price of one T-shirt before the sale', 'the money Sara pays', 'the discount on one T-shirt'],
+    lab: { n: 'number of T-shirts', e: 'discount on each', T: 'Sara pays' }, ans: v => `Before the sale, one T-shirt cost £${v}.`, bad: v => `Sara pays £${v}.`, wx: (v, r) => rd(r + v.e) },
+  { k: 'cangle', gen: () => { let k, b; do { k = R(2, 3); b = R(2, 8) * 5; } while ((180 - b) % (2 + k)); return { k, b, S: 180, x: (180 - b) / (2 + k) }; }, unit: '°',
+    s: 'The angles of a triangle are x°, (x + [b])° and [k]x°. The angles in a triangle add up to [S]°. Find the smallest angle.',
+    dis: 'The longest side is [d] cm.', means: ['the smallest angle', 'the sum of the angles', 'the difference between two angles'],
+    lab: { b: 'degrees more', k: 'how many times', S: 'angles add up to' }, ans: v => `The smallest angle is ${v}°.`, bad: v => `The angles add up to ${v}°.`, wx: (v, r) => rd((v.S - v.b) / r) },
+  { k: 'cquad', gen: () => { let k, m; do { k = R(2, 4); m = R(k + 1, 7); } while (360 % (2 + k + m)); return { k, m, S: 360, x: 360 / (2 + k + m) }; }, unit: '°',
+    s: 'A quadrilateral has angles x°, x°, [k]x° and [m]x°. The angles in a quadrilateral add up to [S]°. Find the smallest angle.',
+    dis: 'One side is [d] cm long.', means: ['the smallest angle', 'the sum of the angles', 'the largest angle'],
+    lab: { k: 'times x (3rd angle)', m: 'times x (4th angle)', S: 'angles add up to' }, ans: v => `The smallest angle is ${v}°.`, bad: v => `The angles add up to ${v}°.`, wx: (v, r) => rd(v.S / r) },
+  { k: 'cperim', gen: () => ({ b: R(2, 9), x: R(3, 15) }), unit: 'm',
+    s: 'A rectangular garden is [b] m longer than it is wide. Its perimeter is [P] m. How wide is the garden?',
+    dis: 'The garden has [d] rose bushes.', means: ['the width of the garden', 'the length of the garden', 'the perimeter'],
+    lab: { b: 'm longer', P: 'perimeter' }, ans: v => `The garden is ${v} m wide.`, bad: v => `The garden is ${v} m long.`, wx: (v, r) => rd((v.P - r) / 4) },
   ...['padd', 'psub', 'pmul', 'pdiv', 'pneg', 'p2'].map(k => ({ k, pure: true, gen: () => genPure(k), means: ['x'], ans: () => '' })),
+  /* ---- plain equations, no story (Grade 7: px + q = r and p(x + q) = r) ---- */
+  ...['eadd', 'esub', 'ediv', 'eneg', 'ebrk', 'ebrkm', 'edec'].map(k => ({ k, eq: true, gen: () => genEq(k), means: ['x'], ans: v => `x = ${F(v)}`,
+    wx: (v, r) => rd({ eadd: r / v.a, esub: r / v.a, ediv: r * v.a, eneg: r / -v.a, ebrk: r - v.b, ebrkm: r + v.b, edec: r / v.a }[k]) })),
   /* ---- one-step equations, no story: x + b, x − b, ax, x/a; star ones use negative numbers ---- */
   ...['oadd', 'osub', 'omul', 'odiv', 'onadd', 'onsub', 'onmul', 'ondiv'].map(k => ({ k, eq: true, one: true, gen: () => genOne(k), means: ['x'], ans: v => `x = ${F(v)}`, wx: (v, r) => r }))
 ];
@@ -583,7 +627,31 @@ function genOne(k) {
   v.planOrder = shuffle([0, 1, 2]);
   return v;
 }
-const LEVELS = { two: ['rate', 'more', 'fewer', 'left', 'split'], like: ['combine', 'together', 'rect'], mix: ['rate', 'more', 'fewer', 'left', 'split', 'combine', 'together', 'rect'], ineq: ['irate', 'imore', 'ileft', 'ione', 'icombine'], ineq1: ['padd', 'psub', 'pmul', 'pdiv'] };
+const EQ_KINDS = ['eadd', 'esub', 'ediv', 'eneg'], EQ_STAR = ['ebrk', 'ebrkm', 'edec'];
+function genEq(k) {
+  const v = { rel: '=', a: R(2, 9), b: R(2, 12), x: pick([-1, 1, 1]) * R(2, 9) };
+  const plan = (d1, w1, d2, w2) => [`First ${d1}, then ${d2}`, `First ${w1}, then ${d2}`, `First ${d1}, then ${w2}`];
+  if (k === 'edec') { v.a = pick([0.5, 1.5, 2.5]); v.x = pick([-1, 1, 1]) * 2 * R(1, 6); }
+  if (k === 'ediv') { v.a = R(2, 6); v.x *= v.a; }
+  if (k === 'eneg') v.b = R(5, 30);
+  if (k === 'ebrk' && v.x + v.b === 0 || k === 'ebrkm' && v.x === v.b) v.b++;
+  const { a, b, x } = v, sub = `subtract ${b}`, add = `add ${b}`, dv = `divide by ${a}`, ml = `multiply by ${a}`;
+  [v.lhs, v.c, v.plan] = {
+    eadd: [`${a}x + ${b}`, a * x + b, plan(sub, add, dv, ml)], edec: [`${a}x + ${b}`, rd(a * x + b), plan(sub, add, dv, ml)],
+    esub: [`${a}x − ${b}`, a * x - b, plan(add, sub, dv, ml)], ediv: [`x/${a} + ${b}`, x / a + b, plan(sub, add, ml, dv)],
+    eneg: [`${b} − ${a}x`, b - a * x, plan(sub, add, `divide by −${a}`, dv)],
+    ebrk: [`${a}(x + ${b})`, a * (x + b), plan(dv, ml, sub, add)], ebrkm: [`${a}(x − ${b})`, a * (x - b), plan(dv, ml, add, sub)] }[k];
+  v.planOrder = shuffle([0, 1, 2]);
+  return v;
+}
+function eqCheck(k, v, x) {
+  const { a, b } = v, X = F(x);
+  if (k[0] === 'o') { const [e, val] = { add: [`${X} + ${b}`, x + b], sub: [`${X} − ${b}`, x - b], mul: [`${F(a)}(${X})`, a * x], div: [`${X} ÷ ${a}`, x / a] }[k.slice(-3)]; return { e, val, t: v.c }; }
+  const [e, val] = { eadd: [`${a}(${X}) + ${b}`, a * x + b], edec: [`${a}(${X}) + ${b}`, a * x + b], esub: [`${a}(${X}) − ${b}`, a * x - b], ediv: [`${X} ÷ ${a} + ${b}`, x / a + b],
+    eneg: [`${b} − ${a}(${X})`, b - a * x], ebrk: [`${a}(${X} + ${b})`, a * (x + b)], ebrkm: [`${a}(${X} − ${b})`, a * (x - b)] }[k];
+  return { e, val, t: v.c };
+}
+const LEVELS = { two: ['rate', 'more', 'fewer', 'left', 'split'], like: ['combine', 'together', 'rect'], mix: ['rate', 'more', 'fewer', 'left', 'split', 'combine', 'together', 'rect'], ineq: ['irate', 'imore', 'ileft', 'ione', 'icombine'], ineq1: ['padd', 'psub', 'pmul', 'pdiv'], cam: ['cboth', 'cnum', 'cbrk', 'cbrkm', 'cangle', 'cquad', 'cperim'] };
 const PURE_STAR = ['pneg', 'pneg', 'p2'];
 
 /* ---- first-steps inequalities (no story) ---- */
@@ -618,6 +686,11 @@ function nlSVG(B, fr) {
 }
 
 function derive(k, v) {
+  if (k === 'cboth') { v.f = (v.a - v.c) * v.x + v.b; return; }
+  if (k === 'cnum') { v.f = (v.c - v.a) * v.x - v.b; return; }
+  if (k === 'cbrk') { v.T = v.n * (v.x + v.e); return; }
+  if (k === 'cbrkm') { v.T = v.n * (v.x - v.e); return; }
+  if (k === 'cperim') { v.P = 4 * v.x + 2 * v.b; return; }
   if (k === 'rate' || k === 'more') v.T = v.a * v.x + v.b;
   else if (k === 'fewer') v.T = v.a * v.x - v.b;
   else if (k === 'left') { if (v.L === undefined) v.L = v.S - v.a * v.x; else v.S = v.a * v.x + v.L; }
@@ -634,7 +707,10 @@ const REL_OK = { '<': (a, b) => a < b, '>': (a, b) => a > b, '≤': (a, b) => a 
 const stepLine = s => s.choice ? s.text : `${s.pre}${F(s.ans)}${s.post}`;
 const S_ = key => ({ slot: key }), O_ = op => ({ op });
 function skel(k) {
-  return { rate: [S_('a'), 'x', O_('+'), S_('b'), '=', S_('T')], more: [S_('a'), 'x', O_('+'), S_('b'), '=', S_('T')], fewer: [S_('a'), 'x', O_('−'), S_('b'), '=', S_('T')],
+  return { cboth: [S_('a'), 'x', O_('+'), S_('b'), '=', S_('c'), 'x', O_('+'), S_('f')], cnum: [S_('a'), 'x', O_('+'), S_('b'), '=', S_('c'), 'x', O_('−'), S_('f')],
+    cbrk: [S_('n'), '(x', O_('+'), S_('e'), ') =', S_('T')], cbrkm: [S_('n'), '(x', O_('−'), S_('e'), ') =', S_('T')], cangle: ['x + x +', S_('b'), '+', S_('k'), 'x =', S_('S')],
+    cquad: ['x + x +', S_('k'), 'x +', S_('m'), 'x =', S_('S')], cperim: ['2(x +', S_('b'), ') + 2x =', S_('P')],
+    rate: [S_('a'), 'x', O_('+'), S_('b'), '=', S_('T')], more: [S_('a'), 'x', O_('+'), S_('b'), '=', S_('T')], fewer: [S_('a'), 'x', O_('−'), S_('b'), '=', S_('T')],
     left: [S_('S'), O_('−'), S_('a'), 'x', '=', S_('L')], split: ['x ÷', S_('n'), O_('+'), S_('e'), '=', S_('T')], combine: [S_('a'), 'x', O_('+'), S_('b'), 'x', '=', S_('T')],
     together: ['x', O_('+'), S_('k'), 'x', '=', S_('T')], rect: ['x +', S_('k'), 'x + x +', S_('k2'), 'x', '=', S_('P')],
     irate: [S_('a'), 'x', O_('+'), S_('b'), { rel: 1 }, S_('T')], imore: [S_('a'), 'x', O_('+'), S_('b'), { rel: 1 }, S_('T')], ileft: [S_('S'), O_('−'), S_('a'), 'x', { rel: 1 }, S_('L')],
@@ -643,7 +719,9 @@ function skel(k) {
 const slotVal = (v, key) => v[key === 'k2' ? 'k' : key];
 function eqText(k, v) {
   if (v.lhs) return `${v.lhs} ${v.rel} ${F(v.c)}`;
-  return { rate: `${v.a}x + ${v.b} = ${v.T}`, more: `${v.a}x + ${v.b} = ${v.T}`, fewer: `${v.a}x − ${v.b} = ${v.T}`, left: `${v.S} − ${v.a}x = ${F(v.L)}`,
+  return { cboth: `${v.a}x + ${v.b} = ${v.c}x + ${v.f}`, cnum: `${v.a}x + ${v.b} = ${v.c}x − ${v.f}`, cbrk: `${v.n}(x + ${v.e}) = ${v.T}`, cbrkm: `${v.n}(x − ${v.e}) = ${v.T}`,
+    cangle: `x + x + ${v.b} + ${v.k}x = ${v.S}`, cquad: `x + x + ${v.k}x + ${v.m}x = ${v.S}`, cperim: `2(x + ${v.b}) + 2x = ${v.P}`,
+    rate: `${v.a}x + ${v.b} = ${v.T}`, more: `${v.a}x + ${v.b} = ${v.T}`, fewer: `${v.a}x − ${v.b} = ${v.T}`, left: `${v.S} − ${v.a}x = ${F(v.L)}`,
     split: `x ÷ ${v.n} + ${v.e} = ${v.T}`, combine: `${v.a}x + ${v.b}x = ${v.T}`, together: `x + ${v.k}x = ${v.T}`, rect: `x + ${v.k}x + x + ${v.k}x = ${v.P}`,
     irate: `${v.a}x + ${v.b} ${v.rel} ${v.T}`, imore: `${v.a}x + ${v.b} ${v.rel} ${v.T}`, ileft: `${v.S} − ${v.a}x ${v.rel} ${v.L}`, ione: `${v.a}x ${v.rel} ${v.T}`, icombine: `${v.a}x + ${v.b}x ${v.rel} ${v.T}` }[k];
 }
@@ -652,10 +730,6 @@ function solveSteps(k, v) {
   const div = (c, from) => ({ ins: `Undo the × ${c}: divide both sides by ${c}.`, pre: 'x = ', post: '', ans: v.x, hint: `${F(from)} ÷ ${c} = ?` });
   const keep = 'The sign stays the same.';
   switch (k) {
-    case 'oadd': case 'onadd': return [{ ins: `Subtract ${v.b} from both sides.`, pre: 'x = ', post: '', ans: v.x, hint: `${F(v.c)} − ${v.b} = ?` }];
-    case 'osub': case 'onsub': return [{ ins: `Add ${v.b} to both sides.`, pre: 'x = ', post: '', ans: v.x, hint: `${F(v.c)} + ${v.b} = ?` }];
-    case 'omul': case 'onmul': return [{ ins: `Divide both sides by ${F(v.a)}.`, pre: 'x = ', post: '', ans: v.x, hint: `${F(v.c)} ÷ ${v.a < 0 ? `(${F(v.a)})` : v.a} = ?` }];
-    case 'odiv': case 'ondiv': return [{ ins: `Multiply both sides by ${v.a}.`, pre: 'x = ', post: '', ans: v.x, hint: `${F(v.c)} × ${v.a} = ?` }];
     case 'padd': return [{ ins: `Subtract ${v.b} from both sides. ${keep}`, pre: `x ${v.rel} `, post: '', ans: v.B, hint: `${F(v.c)} − ${v.b} = ?` }];
     case 'psub': return [{ ins: `Add ${v.b} to both sides. ${keep}`, pre: `x ${v.rel} `, post: '', ans: v.B, hint: `${F(v.c)} + ${v.b} = ?` }];
     case 'pmul': return [{ ins: `Divide both sides by ${v.a}. ${v.a} is positive, so the sign stays the same.`, pre: `x ${v.rel} `, post: '', ans: v.B, hint: `${F(v.c)} ÷ ${v.a} = ?` }];
@@ -664,6 +738,30 @@ function solveSteps(k, v) {
       { ins: `Now divide: ${F(v.c)} ÷ (−${v.a}).`, pre: `x ${v.fr} `, post: '', ans: v.B, hint: `${F(v.c)} ÷ (−${v.a}) = ?  Same signs → positive, different signs → negative.` }];
     case 'p2': return [{ ins: `Subtract ${v.b} from both sides. ${keep}`, pre: `${v.a}x ${v.rel} `, post: '', ans: v.c - v.b, hint: `${F(v.c)} − ${v.b} = ?` },
       { ins: `Divide both sides by ${v.a}. ${v.a} is positive, so the sign stays the same.`, pre: `x ${v.rel} `, post: '', ans: v.B, hint: `${F(v.c - v.b)} ÷ ${v.a} = ?` }];
+    case 'oadd': case 'onadd': return [{ ins: `Subtract ${v.b} from both sides.`, pre: 'x = ', post: '', ans: v.x, hint: `${F(v.c)} − ${v.b} = ?` }];
+    case 'osub': case 'onsub': return [{ ins: `Add ${v.b} to both sides.`, pre: 'x = ', post: '', ans: v.x, hint: `${F(v.c)} + ${v.b} = ?` }];
+    case 'omul': case 'onmul': return [{ ins: `Divide both sides by ${F(v.a)}.`, pre: 'x = ', post: '', ans: v.x, hint: `${F(v.c)} ÷ ${v.a < 0 ? `(${F(v.a)})` : v.a} = ?` }];
+    case 'odiv': case 'ondiv': return [{ ins: `Multiply both sides by ${v.a}.`, pre: 'x = ', post: '', ans: v.x, hint: `${F(v.c)} × ${v.a} = ?` }];
+    case 'eadd': case 'edec': return [{ ins: `Subtract ${v.b} from both sides.`, pre: `${v.a}x = `, post: '', ans: rd(v.c - v.b), hint: `${F(v.c)} − ${v.b} = ?` }, div(v.a, v.c - v.b)];
+    case 'esub': return [{ ins: `Add ${v.b} to both sides.`, pre: `${v.a}x = `, post: '', ans: v.c + v.b, hint: `${F(v.c)} + ${v.b} = ?` }, div(v.a, v.c + v.b)];
+    case 'ediv': return [{ ins: `Subtract ${v.b} from both sides.`, pre: `x/${v.a} = `, post: '', ans: v.c - v.b, hint: `${F(v.c)} − ${v.b} = ?` }, { ins: `Multiply both sides by ${v.a}.`, pre: 'x = ', post: '', ans: v.x, hint: `${F(v.c - v.b)} × ${v.a} = ?` }];
+    case 'eneg': return [{ ins: `Subtract ${v.b} from both sides. Keep the minus in front of ${v.a}x!`, pre: `−${v.a}x = `, post: '', ans: v.c - v.b, hint: `${F(v.c)} − ${v.b} = ?` }, { ins: `Divide both sides by −${v.a}.`, pre: 'x = ', post: '', ans: v.x, hint: `${F(v.c - v.b)} ÷ (−${v.a}) = ?  Same signs → positive, different signs → negative.` }];
+    case 'ebrk': return [{ ins: `Divide both sides by ${v.a}. The parentheses are gone!`, pre: `x + ${v.b} = `, post: '', ans: v.x + v.b, hint: `${F(v.c)} ÷ ${v.a} = ?` }, { ins: `Subtract ${v.b} from both sides.`, pre: 'x = ', post: '', ans: v.x, hint: `${F(v.x + v.b)} − ${v.b} = ?` }];
+    case 'ebrkm': return [{ ins: `Divide both sides by ${v.a}. The parentheses are gone!`, pre: `x − ${v.b} = `, post: '', ans: v.x - v.b, hint: `${F(v.c)} ÷ ${v.a} = ?` }, { ins: `Add ${v.b} to both sides.`, pre: 'x = ', post: '', ans: v.x, hint: `${F(v.x - v.b)} + ${v.b} = ?` }];
+    case 'cboth': return [{ ins: `Subtract ${v.c}x from both sides, so x is only on the left.`, pre: '', post: `x + ${v.b} = ${v.f}`, ans: v.a - v.c, hint: `${v.a}x − ${v.c}x = ?x` },
+      { ins: `Subtract ${v.b} from both sides.`, pre: `${v.a - v.c}x = `, post: '', ans: v.f - v.b, hint: `${v.f} − ${v.b} = ?` }, div(v.a - v.c, v.f - v.b)];
+    case 'cnum': return [{ ins: `Subtract ${v.a}x from both sides, so x is only on the right.`, pre: `${v.b} = `, post: `x − ${v.f}`, ans: v.c - v.a, hint: `${v.c}x − ${v.a}x = ?x` },
+      { ins: `Add ${v.f} to both sides.`, pre: '', post: ` = ${v.c - v.a}x`, ans: v.b + v.f, hint: `${v.b} + ${v.f} = ?` },
+      { ins: `Divide both sides by ${v.c - v.a}.`, pre: 'x = ', post: '', ans: v.x, hint: `${v.b + v.f} ÷ ${v.c - v.a} = ?` }];
+    case 'cbrk': return [{ ins: `Divide both sides by ${v.n}. This gets rid of the brackets.`, pre: `x + ${v.e} = `, post: '', ans: v.T / v.n, hint: `${v.T} ÷ ${v.n} = ?` },
+      { ins: `Subtract ${v.e} from both sides.`, pre: 'x = ', post: '', ans: v.x, hint: `${v.T / v.n} − ${v.e} = ?` }];
+    case 'cbrkm': return [{ ins: `Divide both sides by ${v.n}. This gets rid of the brackets.`, pre: `x − ${v.e} = `, post: '', ans: v.T / v.n, hint: `${v.T} ÷ ${v.n} = ?` },
+      { ins: `Add ${v.e} to both sides.`, pre: 'x = ', post: '', ans: v.x, hint: `${v.T / v.n} + ${v.e} = ?` }];
+    case 'cangle': return [{ ins: `Collect like terms: x + x + ${v.k}x.`, pre: '', post: `x + ${v.b} = ${v.S}`, ans: 2 + v.k, hint: `1 + 1 + ${v.k} = ?` },
+      { ins: `Subtract ${v.b} from both sides.`, pre: `${2 + v.k}x = `, post: '', ans: v.S - v.b, hint: `${v.S} − ${v.b} = ?` }, div(2 + v.k, v.S - v.b)];
+    case 'cquad': return [{ ins: `Collect like terms: x + x + ${v.k}x + ${v.m}x.`, pre: '', post: `x = ${v.S}`, ans: 2 + v.k + v.m, hint: `1 + 1 + ${v.k} + ${v.m} = ?` }, div(2 + v.k + v.m, v.S)];
+    case 'cperim': return [{ ins: `Expand the brackets: 2(x + ${v.b}) = 2x + ${2 * v.b}. Then collect the x terms: 2x + 2x = 4x.`, pre: '4x + ', post: ` = ${v.P}`, ans: 2 * v.b, hint: `2 × ${v.b} = ?` },
+      { ins: `Subtract ${2 * v.b} from both sides.`, pre: '4x = ', post: '', ans: v.P - 2 * v.b, hint: `${v.P} − ${2 * v.b} = ?` }, div(4, v.P - 2 * v.b)];
     case 'rate': case 'more': return [{ ins: `Undo the + ${v.b}: subtract ${v.b} from both sides.`, pre: `${v.a}x = `, post: '', ans: v.T - v.b, hint: `${v.T} − ${v.b} = ?` }, div(v.a, v.T - v.b)];
     case 'fewer': return [{ ins: `Undo the − ${v.b}: add ${v.b} to both sides.`, pre: `${v.a}x = `, post: '', ans: v.T + v.b, hint: `${v.T} + ${v.b} = ?` }, div(v.a, v.T + v.b)];
     case 'left': return [{ ins: `Subtract ${v.S} from both sides.`, pre: `−${v.a}x = `, post: '', ans: v.L - v.S, hint: `${F(v.L)} − ${v.S} = ?` },
@@ -683,15 +781,17 @@ function solveSteps(k, v) {
       { ins: `Divide both sides by −${v.a}. A negative ÷ a negative is positive.${dec}`, pre: 'x ≤ ', post: '', ans: v.B, tol: true, hint: `${F(v.L - v.S)} ÷ (−${v.a}) = ?${dec ? '  (a decimal is OK)' : ''}` }];
   }
 }
-function eqCheck(k, v, x) {
-  const { a, b } = v, X = F(x);
-  const [e, val] = { add: [`${X} + ${b}`, x + b], sub: [`${X} − ${b}`, x - b], mul: [`${F(a)}(${X})`, a * x], div: [`${X} ÷ ${a}`, x / a] }[k.slice(-3)];
-  return { e, val, t: v.c };
-}
 function checkOf(k, v, x) {
   if (v.rel === '=') return eqCheck(k, v, x);
   if (v.lhs) return { e: pureExpr(k, v, x), val: pureVal(k, v, x), t: v.c, rel: v.rel };
   switch (k) {
+    case 'cboth': return { e: `${v.a}(${F(x)}) + ${v.b}`, val: v.a * x + v.b, t: v.c * x + v.f, rt: `${v.c}(${F(x)}) + ${v.f}` };
+    case 'cnum': return { e: `${v.a}(${F(x)}) + ${v.b}`, val: v.a * x + v.b, t: v.c * x - v.f, rt: `${v.c}(${F(x)}) − ${v.f}` };
+    case 'cbrk': return { e: `${v.n}(${F(x)} + ${v.e})`, val: v.n * (x + v.e), t: v.T };
+    case 'cbrkm': return { e: `${v.n}(${F(x)} − ${v.e})`, val: v.n * (x - v.e), t: v.T };
+    case 'cangle': return { e: `${F(x)} + ${F(x)} + ${v.b} + ${v.k}(${F(x)})`, val: (2 + v.k) * x + v.b, t: v.S };
+    case 'cquad': return { e: `${F(x)} + ${F(x)} + ${v.k}(${F(x)}) + ${v.m}(${F(x)})`, val: (2 + v.k + v.m) * x, t: v.S };
+    case 'cperim': return { e: `2(${F(x)} + ${v.b}) + 2(${F(x)})`, val: 2 * (x + v.b) + 2 * x, t: v.P };
     case 'rate': case 'more': return { e: `${v.a}(${F(x)}) + ${v.b}`, val: v.a * x + v.b, t: v.T };
     case 'fewer': return { e: `${v.a}(${F(x)}) − ${v.b}`, val: v.a * x - v.b, t: v.T };
     case 'left': return { e: `${v.S} − ${v.a}(${F(x)})`, val: v.S - v.a * x, t: v.L };
@@ -710,6 +810,8 @@ function makeProblem(chal, level) {
   let kinds = level === 'ineq1' && chal ? PURE_STAR : LEVELS[level];
   if (level === 'imix') kinds = Math.random() < 0.5 ? (chal ? PURE_STAR : LEVELS.ineq1) : LEVELS.ineq;
   if (level === 'eq1') kinds = chal ? ONE_STAR : ONE_KINDS;
+  if (level === 'eqs' || (level === 'eqmix' && Math.random() < 0.5)) kinds = chal ? EQ_STAR : EQ_KINDS;
+  else if (level === 'eqmix') kinds = LEVELS.two;
   const pool = TPL.filter(t => kinds.includes(t.k));
   const fresh = pool.filter(t => !recentT.includes(TPL.indexOf(t)));
   const t = pick(fresh.length ? fresh : pool);
@@ -928,7 +1030,7 @@ function renderSetup() {
     renderSetup(); });
   $('#players').querySelectorAll('[data-name]').forEach(e => e.oninput = () => { setupRows[+e.dataset.name].name = e.value; });
   $('#players').querySelectorAll('[data-bot]').forEach(e => e.onchange = () => { setupRows[+e.dataset.bot].bot = e.value === 'b'; });
-  const lv = [['eq1', 'One-step equations 🌱', 'like x + 5 = 12 or 3x = 21 · the easiest'], ['two', 'Two-step stories', 'like 2x + 3 = 19'], ['like', 'Combine like terms', 'like 4x + 5x = 72'], ['mix', 'Mixed', 'both kinds'], ['ineq1', 'Inequalities: first steps 🌱', 'like x + 4 < 9 · no stories'], ['ineq', 'Inequality stories ✨', '17 kinds of stories · like 15x + 20 ≤ 110'], ['imix', 'Inequalities mix 🎲', 'quick ones + stories, turn by turn']];
+  const lv = [['eq1', 'One-step equations 🌱', 'like x + 5 = 12 or 3x = 21 · the easiest'], ['eqs', 'Equations only 🧮', 'like 3x + 5 = 26 · no stories'], ['eqmix', 'Equations + stories 🌻', 'both kinds, turn by turn'], ['two', 'Two-step stories', 'like 2x + 3 = 19'], ['like', 'Combine like terms', 'like 4x + 5x = 72'], ['mix', 'Mixed', 'both kinds'], ['ineq1', 'Inequalities: first steps 🌱', 'like x + 4 < 9 · no stories'], ['ineq', 'Inequality stories ✨', '17 kinds of stories · like 15x + 20 ≤ 110'], ['imix', 'Inequalities mix 🎲', 'quick ones + stories, turn by turn'], ['cam', 'Cambridge Year 9 🇬🇧', 'x on both sides, brackets, angles · like 5x + 3 = 2x + 18']];
   $('#levelOpts').innerHTML = lv.map(([id, t, s]) => `<button class="opt" data-lv="${id}" aria-pressed="${setupSet.level === id}">${t}<small>${s}</small></button>`).join('');
   $('#levelOpts').querySelectorAll('[data-lv]').forEach(e => e.onclick = () => { setupSet.level = e.dataset.lv; renderSetup(); });
   const gl = [[3, 'Quick game', '⭐ 10 beauty · about 20 min'], [4, 'Normal game', '⭐ 15 beauty · about 30 min'], [6, 'Long game', '⭐ 24 beauty']];
@@ -1199,7 +1301,7 @@ function retryLater(btn, msg) {
 }
 function headHTML(p, chal, extra = '') {
   return `<div class="mhead"><span class="tok" style="background:${p.color};width:36px;height:36px">${esc(p.av)}</span><h3 style="font-size:22px">${esc(p.name)}</h3>
-    <span class="badge${chal ? ' chal' : ''}">${chal ? '⭐ Star problem' : G && G.set && G.set.level === 'ineq1' ? '🌼 Inequality' : G && G.set && G.set.level === 'eq1' ? '🌼 Equation' : '🌼 Word problem'}</span>${extra}</div>`;
+    <span class="badge${chal ? ' chal' : ''}">${chal ? '⭐ Star problem' : G && G.set && G.set.level === 'ineq1' ? '🌼 Inequality' : G && G.set && ['eq1', 'eqs'].includes(G.set.level) ? '🌼 Equation' : G && G.set && G.set.level === 'eqmix' ? '🌼 Problem' : '🌼 Word problem'}</span>${extra}</div>`;
 }
 
 /* ---------------- word problem: owner solves, others watch live ---------------- */
@@ -1270,13 +1372,13 @@ function drawPz(z, p, ro) {
   } else if (z.step === 3) {
     const c = checkOf(z.k, v, v.x);
     h += `<p class="q">Step ${z.t.eq ? 3 : 4}. ${z.t.ineq ? `Test a whole number: is x = ${F(v.x)} a solution?` : `Check back: put x = ${F(v.x)} into the equation.`}</p><p class="line">${eqText(z.k, v)}</p>
-      <p class="line">${c.e} = ${ro ? `<span class="slot" style="display:inline-block;border-style:solid">${esc(z.typed || '…')}</span>` : '<input class="ans" id="pin" autocomplete="off" inputmode="text" aria-label="Value of the left side">'}</p><p class="tip">${c.rel ? `Is it ${c.rel} ${F(c.t)}?` : `Is it the same as ${F(c.t)}?`}</p>` +
+      <p class="line">${c.e} = ${ro ? `<span class="slot" style="display:inline-block;border-style:solid">${esc(z.typed || '…')}</span>` : '<input class="ans" id="pin" autocomplete="off" inputmode="text" aria-label="Value of the left side">'}</p><p class="tip">${c.rel ? `Is it ${c.rel} ${F(c.t)}?` : c.rt ? `Right side: ${c.rt} = ${F(c.t)}. Is the left side the same?` : `Is it the same as ${F(c.t)}?`}</p>` +
       (ro ? '' : `<div class="row"><button class="btn green" data-act="check">OK</button><button class="btn ghost" data-act="hint">💡 Hint (−1 💰)</button></div>`);
   } else if (z.step === 4) {
     h += `<p class="q">Step 5. Answer the question in a sentence.</p><div class="choices">` + z.answers.map((o, i) => `<button class="choice" data-ansopt="${i}" ${dis}>${esc(o.s)}</button>`).join('') + '</div>';
   } else {
     const perfect = z.mistakes === 0 && z.hints === 0, c = checkOf(z.k, v, v.x);
-    h += `<div class="sol">${z.t.eq ? '' : `<p>x = ${esc(z.t.means[0])}</p>`}<p>${eqText(z.k, v)}</p>${z.steps.map(s => `<p>${stepLine(s)}</p>`).join('')}${z.t.ineq ? `<p>Whole numbers only: x = ${F(v.x)}. Test: ${c.e} = ${F(c.val)} ${c.rel} ${F(c.t)} ✓</p>` : `<p>Check: ${c.e} = ${F(c.t)} ✓</p>`}<p><b>${esc(z.t.ans(v.x))}</b></p></div>
+    h += `<div class="sol">${z.t.eq ? '' : `<p>x = ${esc(z.t.means[0])}</p>`}<p>${eqText(z.k, v)}</p>${z.steps.map(s => `<p>${stepLine(s)}</p>`).join('')}${z.t.ineq ? `<p>Whole numbers only: x = ${F(v.x)}. Test: ${c.e} = ${F(c.val)} ${c.rel} ${F(c.t)} ✓</p>` : `<p>Check: ${c.e} = ${F(c.t)}${c.rt ? ' = ' + c.rt : ''} ✓</p>`}<p><b>${esc(z.t.ans(v.x))}</b></p></div>
       <p class="reward">${z.coins ? `+${z.coins} coin${z.coins > 1 ? 's' : ''} 💰${perfect ? ' and a flower 🌸 (perfect!)' : ''}` : 'No coins this time 😕'}</p>
       <p class="tip">${perfect ? 'No mistakes and no hints. Brilliant!' : z.coins ? `${z.mistakes} mistake${z.mistakes === 1 ? '' : 's'} and ${z.hints} hint${z.hints === 1 ? '' : 's'} cost you ${(z.chal ? 5 : 3) - Math.max(0, (z.chal ? 5 : 3) - z.mistakes - z.hints)} coin${(z.mistakes + z.hints) === 1 ? '' : 's'}. Read carefully before you tap!` : 'Too many guesses or hints. Slow down and think, then every coin is yours next time!'}</p>` + (ro ? '' : `<div class="row"><button class="btn green" data-act="collect">Collect and continue</button></div>`);
   }
@@ -1351,7 +1453,7 @@ mbox.addEventListener('click', e => {
   }
   if (act === 'hint') {
     z.hints++;
-    const hints = z.t.eq ? { 1: `What is done to x in ${v.lhs}? Undo it with the opposite operation.`, 2: z.steps[z.sub] && z.steps[z.sub].hint, 3: 'Put the number in place of x, then calculate.' } : z.t.pure ? { 0: '< means less than, > means greater than. ≤ and ≥ also include “equal to”.', 1: `What is done to x in ${v.lhs}? Undo it with the opposite operation.`, 2: z.steps[z.sub] && z.steps[z.sub].hint, 3: `Put each number in for x: ${checkOf(z.k, v, v.tests[0].n).e} = ? Is it ${v.rel} ${F(v.c)}?`, 4: `x ${v.fr} ${F(v.B)}: ${v.fr === '<' || v.fr === '>' ? 'open circle ○' : 'closed circle ●'} at ${F(v.B)}, arrow to the ${v.fr === '<' || v.fr === '≤' ? 'left (smaller numbers)' : 'right (bigger numbers)'}.` } : { 1: z.t.ineq ? 'The number next to “each”, “per” or “every” goes in front of x. Sign words: at most / no more than → ≤, at least → ≥, more than → >.' : 'The number next to “each”, “per” or “every” (or “times”) goes in front of x. The total goes after the = sign.', 2: z.steps[z.sub] && z.steps[z.sub].hint, 3: 'Multiply or divide first, then add or subtract.' };
+    const hints = z.t.eq ? { 1: `What is done to x in ${v.lhs}? ${z.t.one ? 'Undo it' : 'Undo the last thing first,'} with the opposite operation.`, 2: z.steps[z.sub] && z.steps[z.sub].hint, 3: z.t.one ? 'Put the number in place of x, then calculate.' : v.lhs.includes('(') ? 'Work out the parentheses first, then multiply.' : 'Multiply or divide first, then add or subtract.' } : z.t.pure ? { 0: '< means less than, > means greater than. ≤ and ≥ also include “equal to”.', 1: `What is done to x in ${v.lhs}? Undo it with the opposite operation.`, 2: z.steps[z.sub] && z.steps[z.sub].hint, 3: `Put each number in for x: ${checkOf(z.k, v, v.tests[0].n).e} = ? Is it ${v.rel} ${F(v.c)}?`, 4: `x ${v.fr} ${F(v.B)}: ${v.fr === '<' || v.fr === '>' ? 'open circle ○' : 'closed circle ●'} at ${F(v.B)}, arrow to the ${v.fr === '<' || v.fr === '≤' ? 'left (smaller numbers)' : 'right (bigger numbers)'}.` } : { 1: z.t.ineq ? 'The number next to “each”, “per” or “every” goes in front of x. Sign words: at most / no more than → ≤, at least → ≥, more than → >.' : 'The number next to “each”, “per” or “every” (or “times”) goes in front of x. The total goes after the = sign.', 2: z.steps[z.sub] && z.steps[z.sub].hint, 3: 'Multiply or divide first, then add or subtract.' };
     z.msg = '💡 ' + hints[z.step] + ' (−1 coin)'; z.cls = ''; const pot = $('#pot'); if (pot) pot.innerHTML = potHTML(z); const fb = $('#pfb'); fb.textContent = z.msg; fb.className = 'fb'; pushSnap(); return;
   }
   if (act === 'solve') {
@@ -1365,7 +1467,7 @@ mbox.addEventListener('click', e => {
   if (act === 'check') {
     const c = checkOf(z.k, v, v.x), val = num($('#pin').value);
     if (Number.isNaN(val)) return $('#pin').focus();
-    if (val !== rd(c.val)) return pzMiss(z.t.eq ? 'Recalculate the left side carefully. Watch the signs.' : 'Recalculate the left side carefully: multiply first, then add or subtract.', $('#pin'));
+    if (val !== rd(c.val)) return pzMiss(z.t.one ? 'Recalculate the left side carefully. Watch the signs.' : z.t.eq && v.lhs.includes('(') ? 'Recalculate carefully: parentheses first, then multiply.' : 'Recalculate the left side carefully: multiply or divide first, then add or subtract.', $('#pin'));
     if (z.t.eq) { z.typed = ''; z.coins = previewCoins(G.players[G.view.pi], z); z.step = 5; return redraw(`${F(c.val)} = ${F(c.t)} ✓ It works!`, 'good'); }
     z.step = 4; z.typed = ''; return redraw(c.rel ? `${F(c.val)} ${c.rel} ${F(c.t)} ✓ So x = ${F(v.x)} works!` : `${F(c.val)} = ${F(c.t)} ✓ It works!`, 'good');
   }
@@ -1541,9 +1643,10 @@ async function botProblem(p, pi, chal) {
     q.steps.forEach(s => all.push(stepLine(s)));
     if (wrong) { ansX = v.x + (q.t.dir === 'most' ? 1 : -1); bad = all.length; }
   } else if (wrong) {
-    const r1 = s1.ans + (q.t.one && q.k.endsWith('div') ? pick([-1, 1]) * v.a : pick([-2, -1, 1, 2]));
+    let r1 = s1.ans + pick([-2, -1, 1, 2]); if (q.t.wx && !q.t.eq && r1 <= 0) r1 = s1.ans + 1;
+    if (q.t.one && q.k.endsWith('div')) r1 = s1.ans + pick([-1, 1]) * v.a;
     all.push(`${s1.pre}${F(r1)}${s1.post}`); bad = all.length - 1;
-    ansX = q.t.one ? r1 : q.k === 'split' ? r1 * v.n : q.k === 'left' ? rd(r1 / -v.a) : ['combine', 'together', 'rect'].includes(q.k) ? rd((v.T ?? v.P) / r1) : rd(r1 / v.a);
+    ansX = q.t.wx ? q.t.wx(v, r1) : q.k === 'split' ? r1 * v.n : q.k === 'left' ? rd(r1 / -v.a) : ['combine', 'together', 'rect'].includes(q.k) ? rd((v.T ?? v.P) / r1) : rd(r1 / v.a);
     if (!q.t.one) all.push(`x = ${F(ansX)}`);
   } else q.steps.forEach(s => all.push(`${s.pre}${F(s.ans)}${s.post}`));
   if (!q.t.eq) all.push(q.t.ans(F(ansX)));
