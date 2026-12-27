@@ -305,7 +305,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 
   <div class="panel" id="joinPanel" hidden>
     <h3>Join a game</h3>
-    <div class="field"><label for="joinCode" style="font-weight:800">Game code</label><input type="text" id="joinCode" maxlength="6" autocomplete="off" style="text-transform:uppercase;width:8em;letter-spacing:.1em"></div>
+    <div class="field"><label for="joinCode" style="font-weight:800">Game code</label><input type="text" id="joinCode" maxlength="12" autocomplete="off" style="text-transform:uppercase;width:8em;letter-spacing:.1em"></div>
     <div class="field"><button class="avbtn" id="joinAv">🐰</button><input type="text" id="joinName" maxlength="14" placeholder="Your name" aria-label="Your name"></div>
     <div class="row"><button class="btn green" id="joinBtn">Join the game</button></div>
     <p class="wait" id="joinStatus"></p>
@@ -955,18 +955,36 @@ function loadPeer() {
   return new Promise((res, rej) => { const s = document.createElement('script'); s.src = PEERJS; s.onload = res; s.onerror = () => rej(new Error('script')); document.head.appendChild(s); });
 }
 const ONLINE_HELP = 'Online play could not connect. Open the game from https://alisawonder.github.io/mathsgames/word-garden/ (it does not work inside the Claude preview) and check the internet connection.';
+const NOT_FOUND = 'This code is not open right now. Check the letters. The teacher must keep the page with the code open. Then press “Join the game” again.';
+const BLOCKED = 'The game was found, but the two devices cannot connect. Turn off any VPN on both devices, or try another network (for example a phone hotspot). Then press “Join the game” again.';
+/* two STUN providers, in case one is blocked; the TURN servers are the PeerJS defaults */
+const PEER_OPTS = { config: { iceServers: [{ urls: ['stun:stun.l.google.com:19302', 'stun:stun.cloudflare.com:3478'] },
+  { urls: ['turn:eu-0.turn.peerjs.com:3478', 'turn:us-0.turn.peerjs.com:3478'], username: 'peerjs', credential: 'peerjsp' }], sdpSemantics: 'unified-plan' } };
+/* keeps this device registered with the PeerJS server: without that, nobody can find the code */
+function keepPeer(peer) {
+  peer.on('disconnected', () => {
+    if (NET.mode === 'host') renderLobby();
+    setTimeout(() => { if (NET.peer === peer && peer.disconnected && !peer.destroyed) try { peer.reconnect(); } catch (e) {} }, 500);
+  });
+}
+let hiddenAt = 0;
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) { hiddenAt = Date.now(); return; }
+  /* browsers slow down hidden tabs, so the server may have dropped us without a word: register again */
+  if (NET.mode === 'host' && NET.peer && !NET.peer.destroyed && !NET.peer.disconnected && Date.now() - hiddenAt > 45000) try { NET.peer.disconnect(); } catch (e) {}
+});
 async function startHosting(code) {
   await loadPeer();
   return new Promise((res, rej) => {
-    const peer = new window.Peer('wgarden-' + code); NET.peer = peer; NET.mode = 'host';
-    peer.on('open', id => { ME = id; res(id); });
+    const peer = new window.Peer('wgarden-' + code, PEER_OPTS); NET.peer = peer; NET.mode = 'host';
+    peer.on('open', id => { ME = id; res(id); if ($('#banner').textContent === ONLINE_HELP) banner(''); renderLobby(); });
     peer.on('error', e => { if (e.type === 'unavailable-id') rej(new Error('taken')); else { rej(e); banner(ONLINE_HELP); } });
     peer.on('connection', c => {
       c.on('open', () => { const old = NET.conns.get(c.peer); NET.conns.set(c.peer, c); NET.seen[c.peer] = Date.now(); if (old && old !== c) { try { old.close(); } catch (e) {} } if (G) sendTo(c, { t: 'state', G }); });
       c.on('data', d => { NET.seen[c.peer] = Date.now(); let m = d; if (typeof d === 'string') { try { m = JSON.parse(d); } catch (e) { return; } } handle(m, c.peer); });
       c.on('close', () => dropConn(c.peer, c)); c.on('error', () => dropConn(c.peer, c));
     });
-    peer.on('disconnected', () => { try { peer.reconnect(); } catch (e) {} });
+    keepPeer(peer);
     if (!NET.beat) { NET.beat = 1; every(() => {
       broadcast({ t: 'ping' });
       for (const [id, c] of NET.conns) if (Date.now() - (NET.seen[id] || 0) > 60000) dropConn(id, c);
@@ -976,22 +994,31 @@ async function startHosting(code) {
 function renderLobby() {
   if (NET.mode !== 'host') return;
   $('#guestList').innerHTML = NET.guests.map(g => `<span class="guest">${g.av} ${esc(g.name)}</span>`).join('') || '';
-  $('#hostStatus').textContent = NET.guests.length ? `${NET.guests.length} player${NET.guests.length > 1 ? 's' : ''} joined. Press “Start the game” when everyone is here.` : 'Waiting for players…';
+  $('#hostStatus').textContent = NET.guests.length ? `${NET.guests.length} player${NET.guests.length > 1 ? 's' : ''} joined. Press “Start the game” when everyone is here.` : 'Waiting for players… Keep this page open.';
+  if (NET.peer && NET.peer.disconnected) $('#hostStatus').textContent = 'Connecting again… Wait a moment before you send the code.';
   const list = [{ name: $('#hostName').value, av: $('#hostAv').textContent }, ...NET.guests];
   broadcast({ t: 'lobby', list: list.map(g => ({ name: g.name, av: g.av })) });
 }
 async function joinGame(code, name, av) {
   await loadPeer();
-  const peer = new window.Peer(); NET.peer = peer; NET.mode = 'client'; NET.code = code; NET.myName = name; NET.myAv = av;
-  peer.on('open', id => { ME = id; connectHost(true); });
-  peer.on('disconnected', () => { try { peer.reconnect(); } catch (e) {} });
-  peer.on('error', e => { if (!G) $('#joinStatus').textContent = e.type === 'peer-unavailable' ? 'No game found with that code. Check the code and try again.' : ONLINE_HELP; });
+  const old = NET.peer; NET.peer = null; if (old) try { old.destroy(); } catch (e) {}
+  const peer = new window.Peer(PEER_OPTS); NET.peer = peer; NET.mode = 'client'; NET.code = code; NET.myName = name; NET.myAv = av; NET.tries = 0;
+  let opened = false;
+  peer.on('open', id => { ME = id; if (!opened) { opened = true; connectHost(true); } });
+  keepPeer(peer);
+  peer.on('error', e => {
+    if (G || NET.peer !== peer) return;
+    if (e.type !== 'peer-unavailable') { if (!NET.lastHost) joinFailed(ONLINE_HELP); return; }
+    if (++NET.tries < 3) { $('#joinStatus').textContent = 'Looking for the game…'; connectHost(true); } else joinFailed(NOT_FOUND);
+  });
 }
+function joinFailed(text) { $('#joinStatus').textContent = text; $('#joinBtn').disabled = false; }
 function connectHost(first) {
   const old = NET.host; if (old) { old.dead = true; try { old.close(); } catch (e) {} }
-  const c = NET.peer.connect('wgarden-' + NET.code, { reliable: true }); NET.host = c; NET.connecting = Date.now();
-  const t = setTimeout(() => { if (!c.open && first && !G) $('#joinStatus').textContent = 'No game found with that code. Check the code and try again.'; }, 9000);
-  c.on('open', () => { clearTimeout(t); NET.lastHost = Date.now(); NET.connecting = 0; if (!G) $('#joinStatus').textContent = 'Joined! Waiting for the teacher to start…'; sendTo(c, { t: 'hello', name: NET.myName, av: NET.myAv }); if (NET.pending) { const pm = NET.pending; setTimeout(() => sendTo(c, pm), 400); } });
+  const c = NET.peer.connect('wgarden-' + NET.code, { reliable: true }); if (!c) return; NET.host = c; NET.connecting = Date.now();
+  /* the host has answered but no direct link opened: the code is right, the network is in the way */
+  const t = setTimeout(() => { if (!c.open && !c.dead && first && !G) joinFailed(c.peerConnection && c.peerConnection.remoteDescription ? BLOCKED : NOT_FOUND); }, 15000);
+  c.on('open', () => { clearTimeout(t); NET.lastHost = Date.now(); NET.connecting = 0; $('#joinBtn').disabled = true; if (!G) $('#joinStatus').textContent = 'Joined! Waiting for the teacher to start…'; sendTo(c, { t: 'hello', name: NET.myName, av: NET.myAv }); if (NET.pending) { const pm = NET.pending; setTimeout(() => sendTo(c, pm), 400); } });
   c.on('data', d => { if (c.dead) return; NET.lastHost = Date.now(); let m = d; if (typeof d === 'string') { try { m = JSON.parse(d); } catch (e) { return; } } clientMsg(m); });
   c.on('close', () => { if (!c.dead && G) banner('Connection lost… reconnecting.', true); });
   if (!NET.beat) NET.beat = 1, every(() => {
@@ -1049,6 +1076,9 @@ $('#hostAv').onclick = () => { cycleAv($('#hostAv')); renderLobby(); };
 $('#joinAv').onclick = () => cycleAv($('#joinAv'));
 $('#hostName').oninput = () => renderLobby();
 $('#hostFox').onchange = () => renderSetup();
+/* a code typed on a Russian or Ukrainian keyboard looks the same but has other letters */
+const LOOKALIKE = { А: 'A', В: 'B', С: 'C', Е: 'E', Н: 'H', К: 'K', М: 'M', Р: 'P', Т: 'T', Х: 'X', У: 'Y' };
+const cleanCode = t => t.toUpperCase().replace(/[^\p{L}\d]/gu, '').replace(/[А-Я]/g, ch => LOOKALIKE[ch] || ch);
 const newCode = () => Array.from({ length: 4 }, () => 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'[R(0, 30)]).join('');
 $('#makeCode').onclick = async () => {
   if (NET.mode === 'host' && NET.peer) return;
@@ -1061,7 +1091,7 @@ $('#makeCode').onclick = async () => {
   $('#makeCode').disabled = false; $('#makeCode').textContent = 'Create a game code'; banner(ONLINE_HELP);
 };
 $('#joinBtn').onclick = () => {
-  const code = $('#joinCode').value.trim().toUpperCase(), name = $('#joinName').value.trim();
+  const code = cleanCode($('#joinCode').value), name = $('#joinName').value.trim();
   if (code.length < 4) { $('#joinStatus').textContent = 'Type the 4-letter code from your teacher.'; return; }
   if (!name) { $('#joinStatus').textContent = 'Type your name.'; $('#joinName').focus(); return; }
   $('#joinBtn').disabled = true; $('#joinStatus').textContent = 'Connecting…';
